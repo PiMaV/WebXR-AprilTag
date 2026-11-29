@@ -15,7 +15,7 @@ Every physical coordinate measurement depends on an exact **1:1 millimeter-accur
 
 - **Printing:** Print the A4 or `200 × 150 mm` PDF at **100% scale** (disable "Fit to Page" / "Shrink to Fit"). Lay the printed sheet flat and stationary on your workbench.
 - **Screen / iPad / e-Ink Display:** Open [`examples/target.html`](https://q3.mess.engineering/examples/target.html) (or `?mode=tablet`), hold a standard **ISO/IEC 7810 ID-1 bank or ID card (`85.6 × 54.0 mm`)** against the dashed overlay box, and fine-tune the slider until the physical card matches 1:1. For e-Ink readers, use the **Download e-Ink PNG** button (`300 DPI`, `2362 × 1772 px`) or the `200 × 150 mm` PDF. Once the Tablet/e-Ink L-angle (`370–372`) is locked flat on your desk, you can pick up the tablet and immediately track its built-in generic pair **`300 / 301`** (`20 mm`, exact `60.0 mm` center-to-center) in 3D without printing anything.
-- **Automatic Recognition:** `examples/quest.html` automatically detects whether you are using the A4 (`350–352`) or Tablet (`370–372`) L-angle.
+- **Which L is in use:** The minimal example selects Screen or Tablet in the page. The spatial session in WebXR-Spatial-Toolbox recognizes A4 (`350–352`) and Tablet (`370–372`) from the tags it sees.
 
 ---
 

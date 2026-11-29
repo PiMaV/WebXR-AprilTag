@@ -469,6 +469,15 @@ test('two-stage large Focus-ROI matches dec=1 corner accuracy, reports partial-m
   assert.equal(partial.markers.length,1);
   assert.equal(partial.markers[0].id,350);
 
+  // The L (350) is inside the window and the requested loose id 351 is not.
+  // That must not end the search: the same job returns 351 from the full frame.
+  const opened=detector.detectFocusRois(gray,W,H,[
+    [100,100,560,560],
+    [700,600,1160,1060],
+  ],{requiredIds:[350,351]});
+  assert.equal(opened.focusHit,false);
+  assert.deepEqual(opened.markers.map(m=>m.id).sort((a,b)=>a-b),[350,351]);
+
   // Large-box (320x320) Stage-2 dec=1.5 ref=0 motion-blur rescue on a 9 px horizontally smeared cell=5 tag.
   const cell=5,ox=500,oy=400,blurPx=9,size=cell*8,qPad=cell*2;
   const sharp=new Float32Array(W*H).fill(180);

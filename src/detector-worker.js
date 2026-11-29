@@ -122,7 +122,7 @@ self.onmessage=async({data})=>{
       const res=(trackRefIds?.length&&lastRefHintBox)
         ?detector.detectTrackedRoi(gray,data.width,data.height,lastRefHintBox,{requiredIds:trackRefIds,fallbackOpts:{coarseDecimate,priorRois}})
         :(focusRois
-          ?detector.detectFocusRois(gray,data.width,data.height,focusRois,{speedFirst:focusSpeedFirst,fallbackOpts:{coarseDecimate:focusFallbackDecimate,priorRois}})
+          ?detector.detectFocusRois(gray,data.width,data.height,focusRois,{speedFirst:focusSpeedFirst,requiredIds:Array.isArray(data.focusTagIds)?data.focusTagIds:[],fallbackOpts:{coarseDecimate:focusFallbackDecimate,priorRois}})
           :detector.detectTwoStage(gray,data.width,data.height,{coarseDecimate,priorRois}));
       markers=res.markers;coarseMs=res.coarseMs;roiMs=res.roiMs;roiCount=res.roiCount;focusHit=Boolean(res.focusHit);
       focusMissedBoxes=Number.isFinite(res.focusMissedBoxes)?res.focusMissedBoxes:0;

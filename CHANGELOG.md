@@ -1,10 +1,31 @@
 # Changelog
 
-All notable changes to **Quest3-WebXR-AprilTag** are documented in this file.
+All notable changes to **WebXR-AprilTag** are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+Releases through 1.9.0 were published as Quest3-WebXR-AprilTag. That history stays below. 2.0.0 is prepared locally and is not released.
+
 ---
+
+## [Unreleased]
+
+## [2.0.0] - 2026-11-29
+
+Local release commit. Not tagged, not merged, not published, and not deployed.
+
+### Added
+
+- Public library entry for the Quest-tested tracker: `createTagInLTracker` and `createScanPolicy`, the minimal example, and the matching type entry.
+- Migration notes for the rename from `@pimav/quest3-webxr-apriltag` to `@pimav/webxr-apriltag`, including which session features now live in WebXR-Spatial-Toolbox.
+- Local candidate server mounts so the v1.9.0 app and the v0.1.4 core stay reachable beside this worktree.
+- Checked-in pose and scan-rate fixture from Quest3-WebXR-AprilTag `11064e1`, including the reference function text and the expected pose, time, rejection, and reacquisition.
+
+### Changed
+
+- Package metadata is `@pimav/webxr-apriltag` at `2.0.0` and remains `private` until a separate publish step. The tracking implementation is the Quest-tested core `9dc536f`, with version metadata and the public type entry adjusted for this package.
+- The README is the developer entry for the library. The spatial demo stays on the existing v1.9.0 Pages deployment until the toolbox has a public URL.
+- Public types resolve without the spatial declaration files. `resolveCameraInL` takes landmark corners (`id` and `points`) directly.
 
 ## [1.9.0] - 2026-11-28
 

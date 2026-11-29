@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Export AprilTag profile</title>
+</head>
+<body>
+  <main>
+    <h1>Export calibration profile</h1>
+    <p>Downloads <code>webxr-apriltag/v1/</code> entries from this origin. Does not delete them.</p>
+    <button id="save" type="button">Download profile backup</button>
+    <pre id="out"></pre>
+  </main>
+  <script>
+    const rows = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith('webxr-apriltag/v1/')) rows.push({ key, value: localStorage.getItem(key) });
+    }
+    document.getElementById('out').textContent = rows.length
+      ? rows.length + ' profile entr' + (rows.length === 1 ? 'y' : 'ies')
+      : 'No profile on this origin.';
+    document.getElementById('save').onclick = () => {
+      const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), rows }, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'webxr-apriltag-profile-backup.json';
+      a.click();
+    };
+  </script>
+</body>
+</html>

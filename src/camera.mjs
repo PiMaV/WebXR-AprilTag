@@ -89,7 +89,7 @@ export function createReferenceCamera({video,geometry,getSettings,getContext,onO
           sample.poseFitMs=performance.now()-poseStarted;
         }
         onObservation?.(observation,sample,canvas);
-      } catch(error) {if(sample.settings.experimentalCalibration) stop();onError?.(error);}
+      } catch(error) {onError?.(error);}
     };
     return ready;
   }
@@ -162,13 +162,14 @@ export function createReferenceCamera({video,geometry,getSettings,getContext,onO
     const solveUnassigned=Boolean(settings.solveUnassigned);
     const priorRois=Array.isArray(settings.priorRois)&&settings.priorRois.length?settings.priorRois:undefined;
     const focusRois=Array.isArray(settings.focusRois)&&settings.focusRois.length?settings.focusRois:undefined;
+    const focusTagIds=Array.isArray(settings.focusTagIds)&&settings.focusTagIds.length?settings.focusTagIds:undefined;
     const unassignedTagEdgeMm=(typeof settings.unassignedTagEdgeMm==='number'||(settings.unassignedTagEdgeMm&&typeof settings.unassignedTagEdgeMm==='object'))?settings.unassignedTagEdgeMm:undefined;
     const focusSpeedFirst=typeof settings.focusSpeedFirst==='boolean'?settings.focusSpeedFirst:undefined;
     const focusFallbackDecimate=(settings.focusFallbackDecimate===4||settings.focusFallbackDecimate===3||settings.focusFallbackDecimate===2||settings.focusFallbackDecimate===1.5||settings.focusFallbackDecimate===1)?settings.focusFallbackDecimate:undefined;
     sample.priorRoiCount=priorRois?priorRois.length:0;
     sample.focusRoiCount=focusRois?focusRois.length:0;
-    const extraMsg=(priorRois||focusRois||unassignedTagEdgeMm!==undefined||focusSpeedFirst!==undefined||focusFallbackDecimate!==undefined)
-      ?{...(priorRois?{priorRois}:null),...(focusRois?{focusRois}:null),...(unassignedTagEdgeMm!==undefined?{unassignedTagEdgeMm}:null),...(focusSpeedFirst!==undefined?{focusSpeedFirst}:null),...(focusFallbackDecimate!==undefined?{focusFallbackDecimate}:null)}
+    const extraMsg=(priorRois||focusRois||focusTagIds||unassignedTagEdgeMm!==undefined||focusSpeedFirst!==undefined||focusFallbackDecimate!==undefined)
+      ?{...(priorRois?{priorRois}:null),...(focusRois?{focusRois}:null),...(focusTagIds?{focusTagIds}:null),...(unassignedTagEdgeMm!==undefined?{unassignedTagEdgeMm}:null),...(focusSpeedFirst!==undefined?{focusSpeedFirst}:null),...(focusFallbackDecimate!==undefined?{focusFallbackDecimate}:null)}
       :null;
     const sendMainCanvas=(mode='main-canvas')=>{
       if(canvas.width!==width||canvas.height!==height) {canvas.width=width;canvas.height=height;}
@@ -212,7 +213,7 @@ export function createReferenceCamera({video,geometry,getSettings,getContext,onO
       metadata={callbackAtPerformanceMs:now,mediaTime:m.mediaTime,presentedFrames:m.presentedFrames,
         captureTime:m.captureTime??null,presentationTime:m.presentationTime??null,
         expectedDisplayTime:m.expectedDisplayTime??null,processingDuration:m.processingDuration??null};
-      submitFrame(now,true);
+      try {submitFrame(now,true);} catch(error) {onError?.(error);}
       watch(token);
     });
   }

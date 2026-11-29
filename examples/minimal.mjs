@@ -6,9 +6,11 @@ import {
   createLAnchorController,
   createObservationBuffer,
   createReferenceCamera,
+  createTagInLTracker,
+  createTagMotionPredictor,
+  createScanPolicy,
   cvToGL,
   deviceIdentity,
-  inverse,
   nextExitHold,
   product,
   xrExitPressed,
@@ -53,27 +55,66 @@ const looseGroup = new THREE.Group();
 root.add(looseGroup);
 const looseMeshes = new Map();
 
-function upsertLooseTag(tagId, lFromTag, edgeMm = 20) {
+const tagPredictor = createTagMotionPredictor();
+const scan = createScanPolicy();
+const DISPLAY_LAG_MS = 28;
+const DISPLAY_PREDICT = Object.freeze({ minLeadSec: -0.05 });
+const looseSeenAt = new Map();
+const looseEdgePx = new Map();
+let lastCameraModel = null;
+const rateStamps = [];
+
+function ensureOutline(tagId, edgeMm = 20) {
   let group = looseMeshes.get(tagId);
-  if (!group) {
-    const size = edgeMm / 1000;
-    group = new THREE.Group();
-    group.matrixAutoUpdate = false;
-    group.add(new THREE.AxesHelper(size * 1.4));
-    group.add(new THREE.Mesh(
-      new THREE.PlaneGeometry(size, size),
-      new THREE.MeshBasicMaterial({ color: 0x4ade80, wireframe: true, side: THREE.DoubleSide }),
-    ));
-    looseGroup.add(group);
-    looseMeshes.set(tagId, group);
+  if (group) return group;
+  const size = edgeMm / 1000;
+  const stroke = Math.max(0.0022, size * 0.14);
+  group = new THREE.Group();
+  group.matrixAutoUpdate = false;
+  const material = new THREE.MeshBasicMaterial({ color: 0xff00ff, side: THREE.DoubleSide });
+  const bars = [
+    [size + stroke, stroke, 0, -size / 2],
+    [size + stroke, stroke, 0, size / 2],
+    [stroke, size + stroke, -size / 2, 0],
+    [stroke, size + stroke, size / 2, 0],
+  ];
+  for (const [w, h, x, y] of bars) {
+    const bar = new THREE.Mesh(new THREE.PlaneGeometry(w, h), material);
+    bar.position.set(x, y, 0);
+    group.add(bar);
   }
-  group.matrix.fromArray(lFromTag);
-  group.matrixWorldNeedsUpdate = true;
+  looseGroup.add(group);
+  looseMeshes.set(tagId, group);
+  return group;
+}
+
+function drawPredictedTags(xrTimeMs, now) {
+  for (const [tagId, group] of looseMeshes) {
+    const seen = looseSeenAt.get(tagId) ?? 0;
+    if (now - seen > 950) {
+      group.visible = false;
+      continue;
+    }
+    const pose = Number.isFinite(xrTimeMs)
+      ? tagPredictor.predict(tagId, xrTimeMs - DISPLAY_LAG_MS, DISPLAY_PREDICT)
+      : null;
+    if (!pose) {
+      group.visible = false;
+      continue;
+    }
+    group.visible = true;
+    group.matrix.fromArray(pose);
+    group.matrixWorldNeedsUpdate = true;
+  }
 }
 
 function clearLooseTags() {
   for (const g of looseMeshes.values()) looseGroup.remove(g);
   looseMeshes.clear();
+  looseSeenAt.clear();
+  looseEdgePx.clear();
+  tagPredictor.reset();
+  scan.reset();
 }
 
 // Minimal head-locked 3D status card shown until the native XRAnchor locks.
@@ -168,7 +209,21 @@ let lockedSpreadText = '?';
 let hudKey = '';
 
 const obsBuffer = createObservationBuffer({ maxAgeMs: 650, maxItems: 16 });
+const tagInL = createTagInLTracker();
+const mmFmt = new Intl.NumberFormat('de-CH', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+let poseHeadline = 'MOVE A TAG';
+let poseDetail = 'Position and orientation are reported in the L frame';
 const context = () => ({ sessionId, spaceEpoch: epoch });
+
+function formatPose(tag) {
+  if (!tag) return 'Waiting for a generic tag (x00–x49)';
+  if (!tag.valid || !tag.poseL) return `${tag.validity}${tag.reason ? ` · ${tag.reason}` : ''}`;
+  const m = tag.poseL;
+  const yaw = Math.atan2(m[1], m[0]) * 180 / Math.PI;
+  const pitch = Math.atan2(-m[2], Math.hypot(m[0], m[1])) * 180 / Math.PI;
+  const roll = Math.atan2(m[6], m[10]) * 180 / Math.PI;
+  return `X ${mmFmt.format(m[12] * 1000)} mm · Y ${mmFmt.format(m[13] * 1000)} mm · Z ${mmFmt.format(m[14] * 1000)} mm · yaw ${mmFmt.format(yaw)}° · pitch ${mmFmt.format(pitch)}° · roll ${mmFmt.format(roll)}°`;
+}
 
 const capture = createReferenceCamera({
   video: $('video'),
@@ -177,17 +232,25 @@ const capture = createReferenceCamera({
   getSettings: () => {
     const asPhase = assistant?.phase?.() ?? 'idle';
     const anPhase = anchor.phase();
-    const calibratingOrLocking = asPhase !== 'ready' || anPhase === 'collecting' || anPhase === 'ready';
+    const stage = asPhase !== 'ready' ? 'calibrating' : ((anPhase === 'collecting' || anPhase === 'ready') ? 'locking' : 'scan');
+    const scanning = stage === 'scan' && $('trackLoose').checked;
+    const decided = scan.settings({
+      stage: scanning ? 'scan' : stage,
+      profile,
+      rigTagIds: rigTagIds(),
+      history,
+      nowMs: performance.now(),
+      xrTimeMs: history.at(-1)?.xrRafTimeMs ?? null,
+      cameraModel: lastCameraModel,
+      fastScan: scanning,
+      quality: { longRangeActive: false, tier: 'fluid', scanDecimate: 2, scanMaxHz: 12, detectMode: 'two-stage' },
+    });
     return {
       horizontalFovDeg: 65,
       printScale: 1,
       maxLongEdge: 1280,
       experimentalCalibration: profile,
-      decimate: calibratingOrLocking ? 1 : 2,
-      maxHz: calibratingOrLocking ? 8 : 10,
-      detectMode: 'two-stage',
-      trackRefIds: calibratingOrLocking && asPhase !== 'ready' ? rigTagIds() : null,
-      solveUnassigned: Boolean(profile && $('trackLoose').checked && !calibratingOrLocking),
+      ...decided,
     };
   },
   onError: (err) => setStatus(`Camera error: ${err.message}`),
@@ -197,6 +260,15 @@ const capture = createReferenceCamera({
     const ids = rigTagIds();
     seenRefTags = (observation.tags ?? []).filter((t) => ids.includes(t.id)).length;
     lastObsAt = now;
+    if (observation.cameraModel) lastCameraModel = observation.cameraModel;
+    const phaseNow = assistant?.phase?.() ?? 'idle';
+    const anchorNow = anchor.phase();
+    scan.noteObservation({
+      observation,
+      sample,
+      nowMs: now,
+      scanning: phaseNow === 'ready' && anchorNow !== 'collecting' && anchorNow !== 'ready' && $('trackLoose').checked,
+    });
     assistant?.observe(observation, sample, history, now);
     if (profile) obsBuffer.push({ observation, sample });
   },
@@ -247,6 +319,7 @@ $('recalibrate').onclick = async () => {
   lastObsAt = 0;
   lockedBannerUntil = 0;
   obsBuffer.clear();
+  tagInL.reset();
   clearLooseTags();
   if (!capture.isRunning()) await capture.start();
   anchor.reanchor(performance.now());
@@ -440,7 +513,9 @@ function updateHud(pose, viewerTracked, asPhase, anPhase, hasWorld, now) {
       return;
     }
   } else if (now < lockedBannerUntil) {
-    drawHudCard(`ANCHORED · ±${lockedSpreadText} mm`, $('trackLoose').checked ? 'Tracking loose tags' : '90 FPS native XRAnchor · camera off', 1, '#4ade80');
+    drawHudCard(`ANCHORED · ±${lockedSpreadText} mm`, $('trackLoose').checked ? 'Tracking a tag in L' : '90 FPS native XRAnchor · camera off', 1, '#4ade80');
+  } else if ($('trackLoose').checked) {
+    drawHudCard(poseHeadline, poseDetail, 1, '#4ade80');
   } else {
     hudRig.visible = false;
     return;
@@ -483,14 +558,52 @@ renderer.setAnimationLoop((time, frame) => {
         }, now);
       }
     } else if ($('trackLoose').checked && (anPhase === 'tracking' || anPhase === 'created') && drained.length) {
-      const latest = drained.at(-1);
-      const assoc = associateAnchorCapture(history, latest.sample, profile, now);
-      if (assoc) {
-        const lFromCamera = product(inverse(assoc.worldFromAnchor), assoc.worldFromCamera);
-        for (const entry of latest.observation.unassignedDetections ?? []) {
-          if (entry.pose) upsertLooseTag(entry.id, product(lFromCamera, cvToGL(entry.pose)), entry.edgeMm);
+      const recent = drained.length > 2 ? drained.slice(-2) : drained;
+      let shown = null;
+      for (const item of recent) {
+        const assoc = associateAnchorCapture(history, item.sample, profile, now);
+        if (!assoc) continue;
+        const measured = tagInL.measure({
+          observation: item.observation,
+          sample: item.sample,
+          assoc,
+          history,
+          rigKey: $('rigSelect').value === 'tablet' ? 'tablet' : 'a4',
+          quality: { tier: 'auto', longRangeActive: false },
+        });
+        for (const tag of measured.tags) {
+          if (tag.role !== 'generic' || !tag.valid || !tag.poseL) continue;
+          ensureOutline(tag.tagId, tag.edgeMm ?? 20);
+          tagPredictor.observe(tag.tagId, tag.poseL, tag.xrTimeMs);
+          const speedMps = tagPredictor.speedOf(tag.tagId)?.speedMps ?? 0;
+          const predicted = Number.isFinite(tag.xrTimeMs)
+            ? tagPredictor.predict(tag.tagId, tag.xrTimeMs + 40, { minLeadSec: 0 })
+            : null;
+          scan.noteMeasurement({
+            tagId: tag.tagId,
+            poseL: tag.poseL,
+            predictedPoseL: predicted,
+            apparentEdgePx: tag.apparentEdgePx,
+            speedMps,
+            moving: true,
+            visible: true,
+          }, tag.measuredAtMs);
+          looseSeenAt.set(tag.tagId, tag.measuredAtMs);
+          if (Number.isFinite(tag.apparentEdgePx)) looseEdgePx.set(tag.tagId, tag.apparentEdgePx);
+          rateStamps.push(tag.measuredAtMs);
+          while (rateStamps.length && tag.measuredAtMs - rateStamps[0] > 1000) rateStamps.shift();
+          if (!shown || tag.measuredAtMs >= shown.measuredAtMs) shown = tag;
         }
       }
+      if (shown) {
+        const gap = rateStamps.length > 1 ? rateStamps.at(-1) - rateStamps.at(-2) : null;
+        const gapText = gap == null ? '' : ` · gap ${mmFmt.format(gap)} ms`;
+        poseHeadline = `TAG ${shown.tagId} · ${shown.validity.toUpperCase()} · ${rateStamps.length}/s`;
+        poseDetail = `${formatPose(shown)}${gapText}`;
+      }
+    }
+    if ($('trackLoose').checked && (anPhase === 'tracking' || anPhase === 'created')) {
+      drawPredictedTags(time, now);
     }
   }
 

@@ -559,3 +559,46 @@ test('createReferenceCamera accepts consecutive 30 Hz rVFC frames with maxHz=60 
     cam.dispose();
   });
 });
+
+test('a getSettings throw does not drop the next camera frame, and focusTagIds are sent with the job',async()=>{
+  await withBrowserMocks(async({getWorker})=>{
+    const track={readyState:'live',muted:false,label:'Quest RGB',stop(){},getSettings:()=>({deviceId:'cam1',resizeMode:'none'}),addEventListener(){}};
+    Object.defineProperty(globalThis,'navigator',{value:{
+      userAgent:'QuestMock/1.0',
+      mediaDevices:{
+        getSupportedConstraints:()=>({resizeMode:true}),
+        enumerateDevices:async()=>[],
+        getUserMedia:async()=>({getVideoTracks:()=>[track],getTracks:()=>[track]}),
+      },
+    },configurable:true,writable:true});
+    const video=makeMockVideo({withRvfc:true});
+    const errors=[];
+    const cam=createReferenceCamera({
+      video,geometry:rig,
+      getSettings:()=>{
+        if(video.currentTime===2) throw new Error('settings blew up');
+        return {
+          horizontalFovDeg:65,printScale:1,maxLongEdge:1280,experimentalCalibration:null,
+          maxHz:60,detectMode:'two-stage',focusRois:[[10,10,80,80]],focusTagIds:[300],
+        };
+      },
+      getContext:()=>({sessionId:'s1',spaceEpoch:0}),
+      onError:e=>errors.push(e.message),
+    });
+    await cam.start();
+    const jobs=()=>getWorker().messages.filter(m=>Number.isInteger(m.serial));
+    video.currentTime=1;
+    video.fireRvfc(1000,{mediaTime:1,presentedFrames:1,captureTime:990});
+    assert.equal(jobs().length,1);
+    assert.deepEqual(jobs()[0].focusTagIds,[300]);
+    getWorker().onmessage({data:{type:'detections',serial:jobs()[0].serial,markers:[],frameEvidence:{fresh:true,pixelsChanged:true},preprocessMs:1,detectMs:4,focusHit:true}});
+    video.currentTime=2;
+    video.fireRvfc(2000,{mediaTime:2,presentedFrames:2,captureTime:1990});
+    assert.deepEqual(errors,['settings blew up']);
+    assert.equal(cam.isRunning(),true);
+    video.currentTime=3;
+    video.fireRvfc(3000,{mediaTime:3,presentedFrames:3,captureTime:2990});
+    assert.equal(jobs().length,2);
+    cam.dispose();
+  });
+});

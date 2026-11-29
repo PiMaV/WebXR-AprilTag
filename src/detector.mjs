@@ -496,6 +496,7 @@ export function createAprilTagDetector(wasm, decimate = 1) {
     speedSmallAreaThreshold = 24000,
     allowFullFallback = true,
     fallbackOpts = {},
+    requiredIds = [],
   } = {}) {
     validateGrayFrame(gray, width, height);
     let boxes = sanitizePriorRois(focusRois, width, height, maxRois);
@@ -684,16 +685,48 @@ export function createAprilTagDetector(wasm, decimate = 1) {
         let focusHitBoxes = 0;
         for (let i = 0; i < boxHit.length; i++) if (boxHit[i]) focusHitBoxes++;
         const focusMissedBoxes = boxes.length - focusHitBoxes;
+        const required = Array.isArray(requiredIds) ? requiredIds.filter(id => Number.isInteger(id)) : [];
+        const roiMarkers = deduplicateMarkers(markers);
+        const roiIds = new Set(roiMarkers.map(m => m.id));
+        const missingRequired = required.some(id => !roiIds.has(id));
 
-        if (markers.length > 0) {
+        // A marker inside the box is not a hit for a requested tag that is absent.
+        // The L often sits in a loose tag's old window; that must not hide every other tag.
+        if (roiMarkers.length > 0 && !missingRequired) {
           return {
-            markers: deduplicateMarkers(markers),
+            markers: roiMarkers,
             coarseMs: 0,
             roiMs,
             roiCount: boxes.length,
             focusHit: true,
             focusHitBoxes,
             focusMissedBoxes,
+          };
+        }
+        if (roiMarkers.length > 0 && missingRequired) {
+          if (!allowFullFallback) {
+            return {
+              markers: roiMarkers,
+              coarseMs: 0,
+              roiMs,
+              roiCount: boxes.length,
+              focusHit: false,
+              focusHitBoxes,
+              focusMissedBoxes: boxes.length,
+            };
+          }
+          const fb = detectTwoStage(gray, width, height, fallbackOpts);
+          const byId = new Map();
+          for (const m of roiMarkers) byId.set(m.id, m);
+          for (const m of fb.markers) if (!byId.has(m.id)) byId.set(m.id, m);
+          return {
+            markers: deduplicateMarkers([...byId.values()]),
+            coarseMs: fb.coarseMs,
+            roiMs: fb.roiMs + roiMs,
+            roiCount: boxes.length,
+            focusHit: false,
+            focusHitBoxes,
+            focusMissedBoxes: boxes.length,
           };
         }
         if (!allowFullFallback) {

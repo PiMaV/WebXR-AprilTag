@@ -8,6 +8,8 @@ subtitle: "Themenübersicht der technischen Kurzpaper"
 
 Die Reihe folgt einem Messwert von den Bildecken bis zur Bewegung im WebXR-Raum. Jedes Kurzpaper soll die physikalische Frage, die verwendeten Größen und Gleichungen sowie eine Möglichkeit zur Überprüfung zeigen. Alle acht Kapitel liegen als Arbeitsfassungen vor. Die Referenz beschreibt **v1.4.0** vom 27. November 2026.
 
+**Code nach der Aufteilung der Library.** Jedes Kapitel behält die dort genannte Version, die Hardware und die Messbedingungen. Die vorbereitete Fassung WebXR-AprilTag 2.0.0 enthält Detektion, Kalibrierung, den L-Anker und die metrische Pose. Handkopplung, Bahnzeichnung und Perimeter liegen in der WebXR-Spatial-Toolbox. Verweise auf eine Git-Revision zeigen weiter auf diese Revision.
+
 **Messwerte einordnen.** Tagkanten und Winkelgeometrie geben den metrischen Maßstab vor. Passendes Rig wählen und die Maße auf Papier oder Display bei 1:1 prüfen. Die Kalibrierung bestimmt Kameramodell und Zeitabgleich. Der native Anker legt den Ursprung für eine XR-Sitzung fest. Eine optische Pose stammt aus einem Kamerabild. Zwischen zwei Aufnahmen kann die Anzeige aus der Handbewegung oder der Prädiktion fortgeschrieben werden. [Zielmaße und Tag-IDs](https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/v1.4.0/docs/markers.md)
 
 | Fachdiagramm | Leitfrage für das Kurzpaper |
