@@ -26,7 +26,7 @@ Recent calibration and Focus-ROI additions enforce strict physical sanity bounds
 - **Joint `fx` + hand-eye BA (`refineJointCalibration`):** Jointly optimizes focal length, `viewerFromCameraGL`, `worldFromRig`, and `timeOffsetMs` in pixel reprojection space, preventing planar-only `f ↔ t_z` scale/depth degeneracy on shallow head tilts.
 - **3D translation diversity:** Calibration capture requires `>= 10 cm` of 3D head translation span in addition to multi-axis rotation (`diversity`).
 - **Validation & verification bounds:** Holdout `positionP95Mm < 8.5 mm`, `angleP95Deg < 1.5°`, `jointHeldOutRmsPx < 10.0 px`, `|camT| < 0.16 m`, `|camT_z| < 0.09 m`; post-fit verification `< 8.5 mm / 1.4°`; cached session verification `< 10.0 mm / 1.5°`.
-- **Fast Focus-ROI:** v1.2.0 capped focused submissions at 28 Hz. In v1.4.0 the demo sets a 60 Hz ceiling for focus frames and scheduled sweeps, or 30 Hz for wide search with active motion. Actual optical hits per second depend on the camera stream, worker availability and detection success. [Tracking reference](../paper/04-multi-tag-focus.qmd)
+- **Fast Focus-ROI:** v1.2.0 capped focused submissions at 28 Hz. In v1.4.0 the demo sets a 60 Hz *submit ceiling* (not a camera rate; the Quest camera delivers at most ~30 FPS, see `measuredCameraHz`) for focus frames and scheduled sweeps, or 30 Hz for wide search with active motion. Actual optical hits per second depend on the camera stream, worker availability and detection success. [Tracking reference](../paper/04-multi-tag-focus.qmd)
 
 ---
 

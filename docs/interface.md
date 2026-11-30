@@ -82,7 +82,7 @@ flowchart LR
   camera --> obs
 ```
 
-`settings({ stage })` covers calibrating, locking, scan, and idle. In scan it uses `createFocusScheduler`: wide search, single-tag focus at 60 Hz with decimate 2, background sweep, and partial-miss recovery. `noteObservation` updates loss and re-identification. If a requested focus id is missing from the window, that detector job still searches the whole frame; another tag inside the window does not count as the missing id. A third app only needs this object plus `createTagInLTracker`.
+`settings({ stage })` covers calibrating, locking, scan, and idle. In scan it uses `createFocusScheduler`: wide search, single-tag focus with a 60 Hz submit ceiling (camera itself delivers ≤ ~30 FPS) and decimate 2, background sweep, and partial-miss recovery. `noteObservation` updates loss and re-identification. If a requested focus id is missing from the window, that detector job still searches the whole frame; another tag inside the window does not count as the missing id. A third app only needs this object plus `createTagInLTracker`.
 
-The minimal example records valid observations in the last second and the gap to the previous one on the status card. `maxHz` is the request. The card is the rate that arrived.
+The minimal example records valid observations in the last second and the gap to the previous one on the status card. `maxHz` is only an upper submit limit, not a camera rate. The card is the rate that arrived; camera state exposes `measuredCameraHz`, `measuredSubmitHz`, `measuredDetectHz`, `requestedFrameRate` and `actualTrackFrameRate`.
 
