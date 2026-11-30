@@ -2,7 +2,11 @@
 
 Returns the pose of an AprilTag in the metre frame of a measured L-angle. Tested on Meta Quest 3.
 
-The page that draws HUD, hands, trails, a perimeter, and the forcefield is [WebXR-Spatial-Toolbox](docs/hosting.md). This repository is the tracking library.
+- [Minimal example](examples/minimal.html)
+- [Technical papers](paper/_site/overview.html)
+- [Spatial Toolbox · Live demo](https://q3.mess.engineering/)
+
+This repository is the tracking library. The live demo draws the HUD, hands, trails, perimeter, and forcefield.
 
 ## What does this library return?
 

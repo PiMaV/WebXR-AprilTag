@@ -4,7 +4,7 @@ All notable changes to **WebXR-AprilTag** are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-Releases through 1.9.0 were published as Quest3-WebXR-AprilTag. That history stays below. 2.0.0 is prepared locally and is not released.
+Releases through 1.9.0 were published as Quest3-WebXR-AprilTag. That history stays below. 2.0.0 is on main. It is not tagged and not published to npm.
 
 ---
 
@@ -12,7 +12,7 @@ Releases through 1.9.0 were published as Quest3-WebXR-AprilTag. That history sta
 
 ## [2.0.0] - 2026-11-29
 
-Local release commit. Not tagged, not merged, not published, and not deployed.
+On main. Not tagged and not published to npm.
 
 ### Added
 
@@ -24,7 +24,7 @@ Local release commit. Not tagged, not merged, not published, and not deployed.
 ### Changed
 
 - Package metadata is `@pimav/webxr-apriltag` at `2.0.0` and remains `private` until a separate publish step. The tracking implementation is the Quest-tested core `9dc536f`, with version metadata and the public type entry adjusted for this package.
-- The README is the developer entry for the library. The spatial demo stays on the existing v1.9.0 Pages deployment until the toolbox has a public URL.
+- The README is the developer entry for the library. The spatial demo is the Spatial Toolbox at `https://q3.mess.engineering/`. This repository's Pages site has no custom domain.
 - Public types resolve without the spatial declaration files. `resolveCameraInL` takes landmark corners (`id` and `points`) directly.
 
 ## [1.9.0] - 2026-11-28

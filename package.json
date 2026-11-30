@@ -6,10 +6,10 @@
   "private": true,
   "license": "Apache-2.0",
   "types": "./types/index.d.ts",
-  "homepage": "https://q3.mess.engineering/",
+  "homepage": "https://pimav.github.io/WebXR-AprilTag/",
   "repository": {
     "type": "git",
-    "url": "https://github.com/PiMaV/Quest3-WebXR-AprilTag.git"
+    "url": "https://github.com/PiMaV/WebXR-AprilTag.git"
   },
   "exports": {
     ".": {
