@@ -2,7 +2,7 @@
 
 WebXR-AprilTag is the only implementation of detection, L registration, and the metric tag pose. WebXR-Spatial-Toolbox renders and drives the Quest session. It does not solve the pose again.
 
-Package: `@pimav/webxr-apriltag` 2.0.0. The tracking implementation is the Quest-tested core `9dc536f`. Behavior baseline: Quest3-WebXR-AprilTag v1.9.0 (`11064e1`). `poseL` is column-major, in metres, and maps the tag frame into the L frame (`product(lFromCamera, cvToGL(solved.pose))`).
+Package: `@pimav/webxr-apriltag` 2.0.1. The tracking implementation is the Quest-tested core `9dc536f`. Behavior baseline: Quest3-WebXR-AprilTag v1.9.0 (`11064e1`). `poseL` is column-major, in metres, and maps the tag frame into the L frame (`product(lFromCamera, cvToGL(solved.pose))`).
 
 ## Chain
 
@@ -86,3 +86,7 @@ flowchart LR
 
 The minimal example records valid observations in the last second and the gap to the previous one on the status card. `maxHz` is only an upper submit limit, not a camera rate. The card is the rate that arrived; camera state exposes `measuredCameraHz`, `measuredSubmitHz`, `measuredDetectHz`, `requestedFrameRate` and `actualTrackFrameRate`.
 
+
+## `createScanPolicy().settings({captureProfile})`
+
+`captureProfile: 'balanced'` (default) keeps the submit ceiling (`maxHz` 60/30/12/5) and `recordAll` focuses 2 tags. `'max'` returns `maxHz: 0` (unlimited submit) and allows up to `MAX_PROFILE_FOREGROUND_TAGS` (5) foreground tags. Actual rate stays bounded by the camera (about 30 Hz on Quest); see `measuredCameraHz` / `measuredDetectHz`.

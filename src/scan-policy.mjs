@@ -22,6 +22,9 @@ function posOf(matrix){
  * Stateful focused-tracking policy.
  * `settings` is the next camera frame. `noteObservation` closes the cycle.
  */
+/** Foreground focus slots when captureProfile is 'max' (all tags of a typical multi-tag run). */
+export const MAX_PROFILE_FOREGROUND_TAGS=5;
+
 export function createScanPolicy(){
   const focusScheduler=createFocusScheduler();
   const tracks=new Map();
@@ -236,6 +239,7 @@ export function createScanPolicy(){
     quality=null,
     fastScan=true,
     recordAll=false,
+    captureProfile='balanced',
     headAngDegPerSec=0,
     extraPriorPoints=null,
     cameraModel=null,
@@ -283,7 +287,7 @@ export function createScanPolicy(){
         nowMs,
         farMode,
         recentDetectMs:recentFocusDetectMs,
-        maxForegroundTags:recordAll ? 2 : 3,
+        maxForegroundTags:captureProfile === 'max' ? MAX_PROFILE_FOREGROUND_TAGS : (recordAll ? 2 : 3),
       });
     }
     lastPlan=plan;
@@ -292,16 +296,17 @@ export function createScanPolicy(){
     const prior=!focusRois && !plan.isBackgroundSweep && !activeMoving && K && profile?.viewerFromCameraGL
       ? priorRois({latest, profile, K, farMode, tier:q.tier, nowMs, headAngDegPerSec, extraPriorPoints})
       : undefined;
-    return rates(plan, {fast:true, activeMoving, quality:q, profile, priorRois:prior});
+    return rates(plan, {fast:true, activeMoving, quality:q, profile, priorRois:prior, uncapped:captureProfile === 'max'});
   }
 
-  function rates(plan, {fast, activeMoving, quality, profile, priorRois:prior}){
+  function rates(plan, {fast, activeMoving, quality, profile, priorRois:prior, uncapped=false}){
     const focusRois=plan.rois;
     const decimate=focusRois ? 2 : (plan.isBackgroundSweep ? plan.sweepDecimate : (plan.skipReason === 'crowd-wide' ? 2 : (activeMoving ? 3 : (fast ? quality.scanDecimate : 1))));
     const maxHz=focusRois ? 60 : (plan.isBackgroundSweep ? 60 : (activeMoving ? 30 : (fast ? Math.max(12, quality.scanMaxHz) : 5)));
+    const submitHz=uncapped ? 0 : maxHz; // 0 = unlimited submit ceiling (captureProfile 'max')
     return {
       decimate,
-      maxHz,
+      maxHz:submitHz,
       detectMode:fast ? quality.detectMode : 'full',
       trackRefIds:null,
       solveUnassigned:Boolean(profile),

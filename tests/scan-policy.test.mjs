@@ -117,3 +117,25 @@ function foundSample(){
     settings:{focusMode:'single-focus', focusTagIds:[300], focusIsBackgroundSweep:false},
   };
 }
+
+test("captureProfile 'max' removes the submit ceiling and allows five foreground tags", () => {
+  const ids=[300, 301, 302, 303];
+  const run=(extra)=>{
+    const scan=createScanPolicy();
+    const base={
+      stage:'scan', profile, history:historyAt(1000), nowMs:5_000, xrTimeMs:1000,
+      quality, fastScan:true, cameraModel:K, headAngDegPerSec:0, recordAll:true, ...extra,
+    };
+    ids.forEach((id, i)=>scan.noteMeasurement({
+      tagId:id, poseL:poseAt(-0.15+i*0.1, 0, -0.8), apparentEdgePx:48, speedMps:0.05, moving:true, visible:true,
+    }, 5_000));
+    scan.settings(base);
+    return scan.settings({...base, nowMs:5_020});
+  };
+  const balanced=run({});
+  const max=run({captureProfile:'max'});
+  assert.equal(max.maxHz, 0);
+  assert.notEqual(balanced.maxHz, 0);
+  assert.ok((max.focusTagIds||[]).length >= (balanced.focusTagIds||[]).length);
+  assert.ok((balanced.focusTagIds||[]).length <= 2);
+});
