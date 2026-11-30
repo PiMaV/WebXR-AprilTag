@@ -2,11 +2,18 @@
 
 Returns the pose of an AprilTag in the metre frame of a measured L-angle. Tested on Meta Quest 3.
 
-- [Minimal example](examples/minimal.html)
-- [Technical papers](paper/_site/overview.html)
-- [Spatial Toolbox · Live demo](https://q3.mess.engineering/)
+**[Live spatial demo on Quest 3 · q3.mess.engineering](https://q3.mess.engineering/)** · [Run the minimal example](https://pimav.github.io/WebXR-AprilTag/examples/minimal.html) · [Technical papers](https://pimav.github.io/WebXR-AprilTag/paper/_site/overview.html)
 
-This repository is the tracking library. The live demo draws the HUD, hands, trails, perimeter, and forcefield.
+## Required calibration target
+
+Choose one measured L-angle. Its three tags establish the coordinate frame for the moving tag.
+
+| Target | Print at 100% | Display at actual size |
+|---|---|---|
+| A4 · IDs 350–352 | [Download A4 PDF](https://pimav.github.io/WebXR-AprilTag/print/sheet_A4_eb_mess_icu_en_full_pieces_print.pdf) | [Open screen target](https://pimav.github.io/WebXR-AprilTag/examples/target.html) |
+| Tablet · IDs 370–372 | [Download 200 × 150 mm PDF](https://pimav.github.io/WebXR-AprilTag/print/tablet_200x150mm_370_371_372.pdf) | [Open tablet target](https://pimav.github.io/WebXR-AprilTag/examples/target.html?mode=tablet) |
+
+For a screen target, match the size guide to a physical bank card. Keep the L stationary during calibration, then move a separate tag in view.
 
 ## What does this library return?
 
@@ -24,26 +31,9 @@ This repository is the tracking library. The live demo draws the HUD, hands, tra
 
 ## How do I run the example?
 
-Print or open the L at 1:1, then open the minimal page in the Meta Quest Browser and enter AR. Leave the L visible, then move a generic tag (`x00–x49`).
+Open the [minimal example](https://pimav.github.io/WebXR-AprilTag/examples/minimal.html) in the Meta Quest Browser, enter AR and follow the calibration prompts. Once the L is anchored, move a loose tag and read its pose relative to the L. See the [example source](examples/minimal.mjs).
 
-- [Minimal example](examples/minimal.html)
-- [Example source](examples/minimal.mjs)
-- [1:1 targets](examples/target.html) · [A4 PDF](print/sheet_A4_eb_mess_icu_en_full_pieces_print.pdf) · [Tablet PDF](print/tablet_200x150mm_370_371_372.pdf)
-
-Quest Browser needs HTTPS. This machine already serves `https://lab.ole.icu/` to port `8765`. Do not create a certificate. Node `>= 22`. Only one process may listen on `8765`.
-
-```fish
-cd /home/pm/Cursor/VR_XR/WebXR-AprilTag-v2-rc
-npm test
-npm run serve:candidate
-```
-
-On the Quest:
-
-- Library only: [https://lab.ole.icu/v2/examples/minimal.html](https://lab.ole.icu/v2/examples/minimal.html)
-- Toolbox using this candidate: [https://lab.ole.icu/toolbox/examples/quest.html](https://lab.ole.icu/toolbox/examples/quest.html)
-
-`npm run serve:lan` serves this folder as the site root. The Quest URL is then [https://lab.ole.icu/examples/minimal.html](https://lab.ole.icu/examples/minimal.html). That process occupies port `8765` and does not also serve the comparison trees.
+For local development, run `npm test` and `npm run serve:lan` with Node.js 22 or newer. To use the local example on a headset, serve it through an HTTPS origin accessible from the Quest.
 
 ## Where does my application receive a pose?
 
