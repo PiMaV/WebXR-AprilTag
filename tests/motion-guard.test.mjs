@@ -12,8 +12,21 @@ import {
   createDampedAnchorCorrection,
 } from '../src/motion-guard.mjs';
 import {cvToGL,inverse,product,rigidVector,vectorRigid} from '../src/runtime.mjs';
-import {tagCornersOnZ0} from '../src/perimeter-fence.mjs';
 import {distortNormalized} from '../src/rig.mjs';
+
+// Square corners on z = 0. Same geometry as the toolbox perimeter helper, kept here so this
+// library test does not import the spatial toolbox.
+function tagCornersOnZ0(x,y,yaw,edgeM=0.020){
+  const h=edgeM*0.5;
+  const dx=Math.cos(yaw)*h;
+  const dy=Math.sin(yaw)*h;
+  return [
+    [x-dx+dy,y-dy-dx],
+    [x+dx+dy,y+dy-dx],
+    [x+dx-dy,y+dy+dx],
+    [x-dx-dy,y-dy+dx],
+  ];
+}
 
 function makeHistory(steps,{sessionId='s1',spaceEpoch=0}={}){
   return steps.map(([t,rx,ry,rz,tx,ty,tz])=>({

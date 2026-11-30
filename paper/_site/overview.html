@@ -2420,6 +2420,7 @@ font-size: .92rem; font-weight: 600; }
 
 <p><strong>English</strong> · <a href="uebersicht.html" hreflang="de" lang="de">Deutsch</a></p>
 <p>The series follows a measurement from the corners of a tag in a camera image to its motion in WebXR space. Each paper addresses a physical question, derives the equations used by the implementation and shows how to check the result. All eight chapters are available as working drafts. The reference describes release <strong>v1.4.0</strong> (27 November 2026).</p>
+<p><strong>Code after the library split.</strong> Each chapter keeps the version, hardware, and measurement conditions written in that chapter. Prepared WebXR-AprilTag 2.0.0 contains detection, calibration, the L anchor, and the metric pose. Hand coupling, trajectory drawing, and the perimeter are implemented in WebXR-Spatial-Toolbox. Links that name a git revision still point at that revision.</p>
 <p><strong>Reading the results.</strong> Tag edge lengths and target coordinates set the metric scale. Choose the matching rig and verify the printed or displayed dimensions at 1:1. Calibration estimates the camera model and timing. The native anchor defines the origin for one XR session. An optical pose comes from a camera observation. A hand-driven or predicted pose can update on intervening XR frames. <a href="https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/v1.4.0/docs/markers.md">Target sizes and IDs</a></p>
 <table class="caption-top table">
 <thead>

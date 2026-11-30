@@ -1,78 +1,26 @@
 {
-  "name": "@pimav/quest3-webxr-apriltag",
-  "version": "1.9.0",
-  "description": "Browser-native AprilTag to native WebXR Spatial Anchor registration for Meta Quest 3",
+  "name": "@pimav/webxr-apriltag",
+  "version": "2.0.0",
+  "description": "AprilTag detection, L-angle registration, and metric tag poses for WebXR on Meta Quest 3. Prepared as 2.0.0; not published.",
   "type": "module",
-  "private": false,
+  "private": true,
   "license": "Apache-2.0",
   "types": "./types/index.d.ts",
-  "homepage": "https://q3.mess.engineering/",
+  "homepage": "https://pimav.github.io/WebXR-AprilTag/",
   "repository": {
     "type": "git",
-    "url": "https://github.com/PiMaV/Quest3-WebXR-AprilTag.git"
+    "url": "https://github.com/PiMaV/WebXR-AprilTag.git"
   },
   "exports": {
     ".": {
       "types": "./types/index.d.ts",
       "import": "./src/index.mjs"
     },
-    "./three": {
-      "types": "./types/three.d.ts",
-      "import": "./src/three.mjs"
-    },
-    "./solver": {
-      "types": "./types/solver.d.ts",
-      "import": "./src/solver.mjs"
-    },
-    "./scan": {
-      "types": "./types/tool-scan.d.ts",
-      "import": "./src/tool-scan.mjs"
-    },
-    "./audit": {
-      "types": "./types/anchor-audit.d.ts",
-      "import": "./src/anchor-audit.mjs"
-    },
-    "./xr-exit": {
-      "types": "./types/xr-exit.d.ts",
-      "import": "./src/xr-exit.mjs"
-    },
-    "./perimeter": {
-      "types": "./types/perimeter-fence.d.ts",
-      "import": "./src/perimeter-fence.mjs"
-    },
-    "./camera": {
-      "types": "./types/camera.d.ts",
-      "import": "./src/camera.mjs"
-    },
-    "./assistant": {
-      "types": "./types/assistant.d.ts",
-      "import": "./src/assistant.mjs"
-    },
-    "./anchor": {
-      "types": "./types/anchor.d.ts",
-      "import": "./src/anchor.mjs"
-    },
-    "./profile": {
-      "types": "./types/profile.d.ts",
-      "import": "./src/profile.mjs"
-    },
-    "./rig": {
-      "types": "./types/rig.d.ts",
-      "import": "./src/rig.mjs"
-    },
-    "./runtime": {
-      "types": "./types/runtime.d.ts",
-      "import": "./src/runtime.mjs"
-    },
-    "./detector": {
-      "types": "./types/detector.d.ts",
-      "import": "./src/detector.mjs"
-    },
+    "./detector-worker.js": "./src/detector-worker.js",
+    "./calibration-worker.mjs": "./src/calibration-worker.mjs",
     "./rigs/ms-qr-main-l.json": "./rigs/ms-qr-main-l.json",
     "./rigs/ms-qr-tablet-l.json": "./rigs/ms-qr-tablet-l.json",
     "./rigs/ms-qr-independent-tools.json": "./rigs/ms-qr-independent-tools.json",
-    "./detector-worker.js": "./src/detector-worker.js",
-    "./calibration-worker.mjs": "./src/calibration-worker.mjs",
     "./vendor/apriltag/*": "./vendor/apriltag/*"
   },
   "files": [
@@ -83,12 +31,13 @@
     "rigs",
     "print",
     "examples",
-    "CHANGELOG.md",
+    "docs/interface.md",
     "docs/architecture.md",
-    "docs/controls.md",
-    "docs/benchmarks.md",
     "docs/markers.md",
-    "docs/media.md",
+    "docs/benchmarks.md",
+    "docs/llm-brief.md",
+    "docs/hosting.md",
+    "CHANGELOG.md",
     "LICENSE",
     "README.md",
     "THIRD_PARTY_NOTICES.md"
@@ -96,7 +45,8 @@
   "scripts": {
     "test": "node --test --experimental-test-isolation=none tests/*.test.mjs",
     "serve": "node scripts/serve.mjs",
-    "serve:lan": "node scripts/serve.mjs --host 0.0.0.0 --port 8765"
+    "serve:lan": "node scripts/serve.mjs --host 0.0.0.0 --port 8765",
+    "serve:candidate": "node scripts/serve-candidate.mjs"
   },
   "engines": {
     "node": ">=22"

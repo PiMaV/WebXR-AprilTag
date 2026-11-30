@@ -58,7 +58,7 @@
 <body>
   <main>
     <h1>Minimal WebXR + AprilTag Starter</h1>
-    <p>Calibrates the Quest 3 camera, locks a native <code>XRAnchor</code> onto the 3-tag L-angle, and places a 3D reference cube at physical origin <code>(0, 0, 0)</code>.</p>
+    <p>Registers the 3-tag L-angle, then tracks one more tag. Position and orientation are the metric pose in the L frame from the AprilTag library.</p>
 
     <label>
       Target L-Angle:
@@ -69,8 +69,8 @@
     </label>
 
     <label>
-      <input id="trackLoose" type="checkbox">
-      Keep camera running after anchor lock to track loose tags (e.g. 200–249, 300–349)
+      <input id="trackLoose" type="checkbox" checked>
+      After the L locks, keep the camera on and track a moving tag (x00–x49)
     </label>
 
     <div class="row">
@@ -82,10 +82,8 @@
     <p id="status" class="status" role="status">Initializing…</p>
 
     <div class="links">
-      <a href="../">← Home</a>
       <a href="./target.html">1:1 Screen / Tablet Target</a>
-      <a href="./quest.html">Full Quest 3 Demo</a>
-      <a href="https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/main/examples/minimal.mjs" target="_blank" rel="noopener">View minimal.mjs ↗</a>
+      <a href="./boot-check.html">Library boot check</a>
     </div>
   </main>
 

@@ -89,15 +89,16 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
   server.listen(opts.port,opts.host,()=>{
     const proto=useTls?'https':'http';
     const basePath=opts.base?`${opts.base}/`:'/';
-    console.log(`Quest3-WebXR-AprilTag server running at ${proto}://${opts.host}:${opts.port}${basePath}`);
-    console.log(`Quest demo:      ${proto}://${opts.host}:${opts.port}${opts.base}/examples/quest.html`);
-    console.log(`Minimal starter: ${proto}://${opts.host}:${opts.port}${opts.base}/examples/minimal.html`);
+    console.log(`WebXR-AprilTag server running at ${proto}://${opts.host}:${opts.port}${basePath}`);
+    console.log(`Minimal example: ${proto}://${opts.host}:${opts.port}${opts.base}/examples/minimal.html`);
+    console.log(`Boot check:      ${proto}://${opts.host}:${opts.port}${opts.base}/examples/boot-check.html`);
     if(!useTls){
       if(opts.host==='127.0.0.1'||opts.host==='localhost'){
         console.log(`For Meta Quest 3 over USB: adb reverse tcp:${opts.port} tcp:${opts.port}`);
-        console.log(`Then open in Quest Browser: http://localhost:${opts.port}${opts.base}/examples/quest.html`);
+        console.log(`Then open in Quest Browser: http://localhost:${opts.port}${opts.base}/examples/minimal.html`);
       }else{
-        console.log(`LAN access: http://<LAN-IP>:${opts.port}${opts.base}/ (pass --cert <pem> --key <pem> for HTTPS)`);
+        console.log(`LAN access: http://<LAN-IP>:${opts.port}${opts.base}/`);
+        if (opts.port === 8765) console.log(`Quest: https://lab.ole.icu${opts.base}/examples/minimal.html`);
       }
     }
   });
