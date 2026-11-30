@@ -2,7 +2,7 @@
 
 WebXR-AprilTag is the only implementation of detection, L registration, and the metric tag pose. WebXR-Spatial-Toolbox renders and drives the Quest session. It does not solve the pose again.
 
-Prepared package: `@pimav/webxr-apriltag` 2.0.0. The tracking implementation is the Quest-tested core `9dc536f`. Behavior baseline: Quest3-WebXR-AprilTag v1.9.0 (`11064e1`). `poseL` is column-major, in metres, and maps the tag frame into the L frame (`product(lFromCamera, cvToGL(solved.pose))`).
+Package: `@pimav/webxr-apriltag` 2.0.0. The tracking implementation is the Quest-tested core `9dc536f`. Behavior baseline: Quest3-WebXR-AprilTag v1.9.0 (`11064e1`). `poseL` is column-major, in metres, and maps the tag frame into the L frame (`product(lFromCamera, cvToGL(solved.pose))`).
 
 ## Chain
 

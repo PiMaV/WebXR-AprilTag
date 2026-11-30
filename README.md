@@ -92,7 +92,7 @@ function formatPose(tag) {
 
 ## Migrating from v1
 
-v1 was the package `@pimav/quest3-webxr-apriltag` in this repository, through [v1.9.0](CHANGELOG.md). The prepared package is `@pimav/webxr-apriltag` at `2.0.0`. It is not on npm yet. Install from this folder, or load `src/index.mjs` by URL, until a release says otherwise.
+v1 was the package `@pimav/quest3-webxr-apriltag` in this repository, through [v1.9.0](CHANGELOG.md). This package is `@pimav/webxr-apriltag` at `2.0.0`. It is not on npm yet. Install from this folder, or load `src/index.mjs` by URL.
 
 Import the public API from the package root:
 

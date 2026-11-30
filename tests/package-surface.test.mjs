@@ -23,7 +23,8 @@ test('prepared package identity', () => {
 test('runtime entry matches the public pose API and omits toolbox modules', async () => {
   const lib = await import(new URL('../src/index.mjs', import.meta.url));
   assert.equal(lib.LIBRARY_VERSION, '2.0.0');
-  assert.equal(lib.LIBRARY_BUILD, 'prepared');
+  assert.equal(lib.LIBRARY_BUILD, 'release');
+  assert.equal(lib.APP_VERSION_LABEL, 'v2.0.0');
   assert.equal(typeof lib.createTagInLTracker, 'function');
   assert.equal(typeof lib.createScanPolicy, 'function');
   for (const name of [

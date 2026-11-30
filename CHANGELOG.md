@@ -4,15 +4,13 @@ All notable changes to **WebXR-AprilTag** are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-Releases through 1.9.0 were published as Quest3-WebXR-AprilTag. That history stays below. 2.0.0 is on main. It is not tagged and not published to npm.
+Releases through 1.9.0 were published as Quest3-WebXR-AprilTag. That history stays below. 2.0.0 is tagged `v2.0.0`. It is not published to npm.
 
 ---
 
 ## [Unreleased]
 
-## [2.0.0] - 2026-11-29
-
-On main. Not tagged and not published to npm.
+## [2.0.0] - 2026-11-30
 
 ### Added
 

@@ -1,6 +1,6 @@
 # Hosting
 
-WebXR-AprilTag 2.0.0 is on `main` of [PiMaV/WebXR-AprilTag](https://github.com/PiMaV/WebXR-AprilTag). It is not tagged and not published to npm.
+WebXR-AprilTag 2.0.0 is tagged `v2.0.0` on [PiMaV/WebXR-AprilTag](https://github.com/PiMaV/WebXR-AprilTag). It is not published to npm.
 
 ## This library
 
