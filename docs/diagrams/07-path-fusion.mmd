@@ -1,8 +1,10 @@
 flowchart LR
   H["Hand prediction 90 Hz<br/>PendingTrail"] --> COMMIT["Commit segment"]
-  OPT["Confirming optical pose"] --> ERR["Endpoint error e = optical − segment end<br/>clipped to ≤3.5 cm"]
-  COMMIT --> ERR
+  OPT["Confirming optical pose"] --> GAP{"Occlusion / pause gap?<br/>≥550 ms & ≥30 mm or ≥160 mm / 320 ms"}
+  GAP -- yes --> BR["New segment + 0.9 mm grey transfer bridge<br/>(+ 180° pass/reversal analysis)"]
+  GAP -- no --> ERR["Endpoint error e = optical − segment end<br/>clipped to ≤3.5 cm"]
+  COMMIT --> GAP
   ERR --> FUSE["fuseCommittedTrailSegment<br/>point i gets e·(i+1)/n·0.45"]
   FUSE --> SMOOTH["smoothLineTail / smoothAxisTail"]
-  SMOOTH --> STYLE["Speed → tube radius,<br/>ribbon width, heat color"]
-  STYLE --> TRAIL["3D trail without sawtooth"]
+  SMOOTH --> STYLE["3 mm unique-ID / Turbo 0–600 mm/s<br/>or perimeter-dashed tube"]
+  STYLE --> TRAIL["3D trail without sawtooth (Toolbox)"]

@@ -2389,7 +2389,7 @@ font-size: .92rem; font-weight: 600; }
     <h2 id="toc-title">Inhaltsverzeichnis</h2>
    
   <ul class="collapse">
-  <li><a href="#tracking-update-vom-27.-november-2026" id="toc-tracking-update-vom-27.-november-2026" class="nav-link active" data-scroll-target="#tracking-update-vom-27.-november-2026">Tracking-Update vom 27. November 2026</a></li>
+  <li><a href="#überblick-der-änderungen-bis-v2.0.3" id="toc-überblick-der-änderungen-bis-v2.0.3" class="nav-link active" data-scroll-target="#überblick-der-änderungen-bis-v2.0.3">Überblick der Änderungen bis v2.0.3</a></li>
   </ul>
 </nav>
 </div>
@@ -2401,7 +2401,7 @@ font-size: .92rem; font-weight: 600; }
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
 <h1 class="title">Acht Fachdiagramme zur AprilTag-Verarbeitung auf der Quest 3</h1>
-<p class="subtitle lead">Themenübersicht der technischen Kurzpaper</p>
+<p class="subtitle lead">Themenübersicht der technischen Kurzpaper · <span class="citation" data-cites="pimav/webxr-apriltag">@pimav/webxr-apriltag</span> v2.0.3</p>
 </div>
 
 
@@ -2419,81 +2419,89 @@ font-size: .92rem; font-weight: 600; }
 
 
 <p><a href="overview.html" hreflang="en" lang="en">English</a> · <strong>Deutsch</strong></p>
-<p>Die Reihe folgt einem Messwert von den Bildecken bis zur Bewegung im WebXR-Raum. Jedes Kurzpaper soll die physikalische Frage, die verwendeten Größen und Gleichungen sowie eine Möglichkeit zur Überprüfung zeigen. Alle acht Kapitel liegen als Arbeitsfassungen vor. Die Referenz beschreibt <strong>v1.4.0</strong> vom 27. November 2026.</p>
-<p><strong>Code nach der Aufteilung der Library.</strong> Jedes Kapitel behält die dort genannte Version, die Hardware und die Messbedingungen. Die vorbereitete Fassung WebXR-AprilTag 2.0.0 enthält Detektion, Kalibrierung, den L-Anker und die metrische Pose. Handkopplung, Bahnzeichnung und Perimeter liegen in der WebXR-Spatial-Toolbox. Verweise auf eine Git-Revision zeigen weiter auf diese Revision.</p>
-<p><strong>Messwerte einordnen.</strong> Tagkanten und Winkelgeometrie geben den metrischen Maßstab vor. Passendes Rig wählen und die Maße auf Papier oder Display bei 1:1 prüfen. Die Kalibrierung bestimmt Kameramodell und Zeitabgleich. Der native Anker legt den Ursprung für eine XR-Sitzung fest. Eine optische Pose stammt aus einem Kamerabild. Zwischen zwei Aufnahmen kann die Anzeige aus der Handbewegung oder der Prädiktion fortgeschrieben werden. <a href="https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/v1.4.0/docs/markers.md">Zielmaße und Tag-IDs</a></p>
+<p>Die Reihe folgt einem Messwert von den Bildecken bis zur Bewegung im WebXR-Raum. Jedes Kurzpaper erklärt die physikalische Frage, die verwendeten Größen und Gleichungen sowie eine Möglichkeit zur Überprüfung. Die Bibliotheks-Kapitel entsprechen <strong><code>@pimav/webxr-apriltag</code> v2.0.3</strong> vom 1. Dezember 2026.</p>
+<p><strong>Architektur nach dem v2.0-Split.</strong> Die Kapitel <code>01–04</code> und <code>06</code> liegen in der abhängigkeitsfreien Tracking-Bibliothek <a href="https://github.com/PiMaV/WebXR-AprilTag"><code>@pimav/webxr-apriltag</code></a> (<code>src/</code>). Die Kapitel <code>05</code> (Handkopplung), <code>07</code> (Bahnkorrektur) und <code>08</code> (Tischkontur) gehören zur darauf aufbauenden Anwendung <a href="https://github.com/PiMaV/WebXR-Spatial-Toolbox"><code>WebXR-Spatial-Toolbox</code></a> (<a href="https://q3.mess.engineering/">q3.mess.engineering</a>); konvergierte <code>z = 0</code>-<code>perimeterLandmarks</code> aus Kapitel <code>08</code> können in Kapitel <code>03</code> an <code>createTagInLTracker</code> zurückgegeben werden.</p>
+<p><strong>Messwerte einordnen.</strong> Tagkanten und Winkelgeometrie geben den metrischen Maßstab vor. Passendes Rig wählen (A4 <code>350–352</code> oder Tablet <code>370–372</code>) und die Maße auf Papier oder Display bei 1:1 prüfen. Die Kalibrierung bestimmt Kameramodell (optional inkl. radialer Verzeichnung <code>k1</code>) und Zeitabgleich. Der native Anker legt den Ursprung für eine XR-Sitzung fest. Eine optische Pose stammt aus einem Kamerabild. Zwischen zwei Aufnahmen kann die Anzeige aus der Handbewegung oder der Prädiktion fortgeschrieben werden. <a href="https://github.com/PiMaV/WebXR-AprilTag/blob/v2.0.3/docs/markers.md">Zielmaße und Tag-IDs</a></p>
 <table class="caption-top table">
 <thead>
 <tr class="header">
 <th>Fachdiagramm</th>
+<th>Modulbereich</th>
 <th>Leitfrage für das Kurzpaper</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td><strong>01 · <a href="01-kalibrierung.html">Kalibrierung</a></strong></td>
-<td>Wie lassen sich die starre Kamera-Kopf-Transformation und der Zeitversatz aus Kopfbewegungen um einen ruhenden Winkel schätzen?</td>
+<td><code>@pimav/webxr-apriltag</code></td>
+<td>Wie lassen sich Intrinsik (<code>+ k1</code>), starre Kamera-Kopf-Transformation und Zeitversatz aus Kopfbewegungen um einen ruhenden Winkel schätzen?</td>
 </tr>
 <tr class="even">
 <td><strong>02 · <a href="02-raumursprung.html">Raumursprung</a></strong></td>
-<td>Wann stimmen mehrere optische Schätzungen des Winkels in Position und Orientierung hinreichend überein, um den Ursprung an einen XR-Anker zu übergeben?</td>
+<td><code>@pimav/webxr-apriltag</code></td>
+<td>Wann stimmen mehrere optische Schätzungen des Winkels hinreichend überein, um den Ursprung an einen XR-Anker zu übergeben?</td>
 </tr>
 <tr class="odd">
 <td><strong>03 · <a href="03-einzelmarker.html">Einzelmarker</a></strong></td>
-<td>Wie ergeben vier Bildecken und die bekannte Kantenlänge eine metrische Pose, und woran lässt sich ein unplausibler Posesprung erkennen?</td>
+<td><code>@pimav/webxr-apriltag</code></td>
+<td>Wie ergeben vier Bildecken und eine bekannte Kantenlänge eine metrische Pose, und wie sichern optische Brücke und Bewegungsgates gegen Sprünge?</td>
 </tr>
 <tr class="even">
 <td><strong>04 · <a href="04-mehrmarker-fokus.html">Mehrere Marker</a></strong></td>
-<td>Wie teilt der Detektor seine Bildausschnitte und Suchzeit auf, wenn mehrere Marker mit unterschiedlicher Geschwindigkeit und Sichtbarkeit verfolgt werden?</td>
+<td><code>@pimav/webxr-apriltag</code></td>
+<td>Wie teilt der Cluster-ROI-Planer im Sichtkegel Suchfenster und Dezimierung auf benachbarte und bewegte Marker auf?</td>
 </tr>
 <tr class="odd">
 <td><strong>05 · <a href="05-handkopplung.html">Handkopplung</a></strong></td>
+<td><code>WebXR-Spatial-Toolbox</code></td>
 <td>Wie lässt sich ein am Objekt gemessener Versatz zur Hand nutzen, und wann verliert die Annahme einer starren Kopplung ihre Gültigkeit?</td>
 </tr>
 <tr class="even">
 <td><strong>06 · <a href="06-praediktion.html">Prädiktion</a></strong></td>
-<td>Wie weit lassen sich Position und Orientierung aus den letzten optischen Posen fortschreiben, wenn die nächste Beobachtung aussteht?</td>
+<td><code>@pimav/webxr-apriltag</code></td>
+<td>Wie weit lassen sich Position und Orientierung vorausrechnen (oder auf Passthrough-Lag ausrichten), und wann blendet die Konfidenz ab?</td>
 </tr>
 <tr class="odd">
 <td><strong>07 · <a href="07-bahnkorrektur.html">Bahnkorrektur</a></strong></td>
-<td>Wie korrigiert eine neue optische Pose den Endpunkt eines vorhergesagten Bahnsegments und wie verteilt sich die Korrektur auf frühere Punkte?</td>
+<td><code>WebXR-Spatial-Toolbox</code></td>
+<td>Wie korrigiert eine neue optische Pose ein vorhergesagtes Bahnsegment, und wann trennen Verdeckungslücken Segmente sauber auf?</td>
 </tr>
 <tr class="even">
 <td><strong>08 · <a href="08-tischkontur.html">Perimeter</a></strong></td>
-<td>Wie entstehen aus Markern auf der Tischebene die Eckpunkte einer räumlichen Begrenzung, und wie wirkt sich ein unsicherer Eckpunkt auf die Kontur aus?</td>
+<td><code>WebXR-Spatial-Toolbox</code> → <code>03</code></td>
+<td>Wie entstehen aus Markern auf der Tischebene eine räumliche Kontur und stabile <code>z = 0</code>-Landmarks für die optische Lokalisierung?</td>
 </tr>
 </tbody>
 </table>
-<p>Die <a href="https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/main/docs/diagrams.md">Diagrammsammlung im Repository</a> zeigt die Module im Zusammenhang. Der vorhandene <a href="bewegter-tag.html">Beitrag zum bewegten AprilTag</a> verbindet mehrere davon am Beispiel eines Pendels.</p>
-<section id="tracking-update-vom-27.-november-2026" class="level2">
-<h2 class="anchored" data-anchor-id="tracking-update-vom-27.-november-2026">Tracking-Update vom 27. November 2026</h2>
+<p>Die <a href="https://github.com/PiMaV/WebXR-AprilTag/blob/main/docs/diagrams.md">Diagrammsammlung im Repository</a> zeigt alle Module im Zusammenhang. Der Beitrag <a href="bewegter-tag.html">Wie die Quest 3 einen bewegten AprilTag wiederfindet</a> veranschaulicht die Rückkopplung am Pendelbeispiel auf Stand v1.2.0.</p>
+<section id="überblick-der-änderungen-bis-v2.0.3" class="level2">
+<h2 class="anchored" data-anchor-id="überblick-der-änderungen-bis-v2.0.3">Überblick der Änderungen bis v2.0.3</h2>
 <table class="caption-top table">
 <thead>
 <tr class="header">
-<th>Änderung im lokalen Stand</th>
-<th>Details</th>
+<th>Änderung bis <code>v2.0.3</code></th>
+<th>Details im Kapitel</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td>Die Obergrenze der Fokusübergaben steigt von 28 auf 60 Hz. Vordergrundausschnitte und periodische Vollbildsuchen kosten unterschiedlich viel Rechenzeit.</td>
-<td><a href="04-mehrmarker-fokus.html">Kameratakt, Detektorzeit und Treffer pro Tag</a></td>
+<td>Radiale Verzeichnung <code>k1</code> (<code>centered-radial</code>, <code>pinhole-radial</code>, <code>CALIBRATION_SOLVER_VERSION = 2</code>) und Schur-Prior aus Stufe 1 in der gemeinsamen Pixel-Optimierung (<code>0,15 px</code>-Grenze).</td>
+<td><a href="01-kalibrierung.html">Kalibrierstufen und Prüfungen</a></td>
 </tr>
 <tr class="even">
-<td>Getragene Tags erlauben schnellere Kopfdrehungen. Der optische Prädiktor läuft bei Handkopplung weiter und kann beim Loslassen übernehmen.</td>
-<td><a href="03-einzelmarker.html">Bewegungsgrenzen</a> · <a href="05-handkopplung.html">Übergabe an die Optik</a></td>
+<td>Gemeinsame <code>optical-perimeter</code>-Lokalisierung (<code>solveLandmarkConsensus</code>), statisches Scan-Limit <code>15/48 °/s</code> (<code>QUEST_SCAN_STATIC_LIMITS</code>) und gedämpfte Ankerkorrektur <code>createDampedAnchorCorrection</code>.</td>
+<td><a href="03-einzelmarker.html">Bewegungsgrenzen und optische Brücke</a> · <a href="08-tischkontur.html">Perimeter-Landmarks</a></td>
 </tr>
 <tr class="odd">
-<td>Bei einer 100 ms alten Beobachtung und 1 m/s beträgt der Vorlauf jetzt 90 mm, zuvor 72 mm.</td>
-<td><a href="06-praediktion.html">Prädiktionsgleichungen und Grenzen</a></td>
+<td>Symmetrischer Kopfachsen-Sichtkegel (<code>26°/32°</code>), gleichberechtigte Cluster-ROIs (<code>58 %</code>-Flächenbudget), <code>&lt; 24 px</code>-Schutz mit <code>decimate = 1</code>, <code>captureProfile: &#39;max&#39;</code> sowie Quest-3-A/B-Hardwaremessung (<code>7</code> × <code>20 mm</code>-Tags: <code>~8 Hz</code> → <code>24–25 Hz</code> bei <code>30 Hz</code> Kamera, reproduzierbar über <code>examples/testing.html</code>).</td>
+<td><a href="04-mehrmarker-fokus.html">Cluster-ROI und Sichtkegel-Planung</a></td>
 </tr>
 <tr class="even">
-<td>Das Entfernen fehlender Perimetermarker berücksichtigt effektive Bildauflösung, Abdeckung durch Suchfenster und Zeit im Sichtfeld.</td>
-<td><a href="08-tischkontur.html">Perimeter-Sichtbarkeit</a></td>
+<td>Begrenzter negativer Vorlauf <code>minLeadSec</code> gegen Passthrough-Anzeigelatenz (<code>~28 ms</code>) und blickwinkelabhängiges <code>trackingFade</code> (<code>0,60–1,00 m/s</code> lateral).</td>
+<td><a href="06-praediktion.html">Prädiktion, Anzeigelatenz und Tracking-Fade</a></td>
 </tr>
 </tbody>
 </table>
-<p>Die Raten oben sind konfigurierte Obergrenzen. Die früher gemessenen 89–90 FPS betreffen den XR-Ankerbetrieb. Ein Vorher/Nachher-Vergleich frischer optischer Treffer pro Sekunde auf der Quest steht noch aus.</p>
 </section>
 
 </main>

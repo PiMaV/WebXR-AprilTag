@@ -1,12 +1,12 @@
 flowchart TD
-  OBS["Observation 350/351/352<br/>camera frame"] --> ASSOC["associateAnchorCapture<br/>interpolate XR pose at t_cap + Δt"]
+  OBS["Observation 350/351/352 or 370/371/372<br/>camera frame"] --> ASSOC["associateAnchorCapture<br/>interpolate XR pose at t_cap + Δt"]
   ASSOC --> EQ["worldFromL =<br/>worldFromViewer(t+Δt) × viewerFromCameraGL × cameraFromL"]
   EQ --> COL{"createStableLCollector<br/>≥5 samples, span ≥1 s<br/>spread ≤5 mm / ≤1.5°<br/>RMS ≤1 px default / 1.15 px demo"}
   COL -- unstable --> OBS
   COL -- stable --> MED["Median pose"]
   MED --> ANC["frame.createAnchor(rigid)"]
   ANC --> POSE["Read anchor pose each XR frame"]
-  ANC --> SCAN["SCAN: camera observes tags"]
-  ANC --> MEASURE["MEASURE: camera off"]
-  OBS -.-> AUD["anchor-audit<br/>check reprojection against anchor"]
+  ANC --> SCAN["Track loose tags / SCAN: camera on"]
+  ANC --> MEASURE["Anchor-only 90 FPS / MEASURE: camera off"]
+  OBS -.-> AUD["anchor-audit (read-only)<br/>check reprojection against anchor"]
   POSE -.-> AUD

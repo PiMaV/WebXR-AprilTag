@@ -10,6 +10,21 @@ Releases through 1.9.0 were published as Quest3-WebXR-AprilTag. That history sta
 
 ## [Unreleased]
 
+## [2.0.3] - 2026-12-01
+
+### Added
+
+- **Quest 3 Live Demo Callout & Developer Onboarding (`README.md`, `index.html`):** Added a prominent `> [!IMPORTANT]` end-user callout and 3-way audience table directing Quest 3 users to [`q3.mess.engineering`](https://q3.mess.engineering/), plus an inline `.demo-callout` banner in `index.html`, L-frame / `tag36h11` ID explanations, `importmap` setup, and pipeline overview.
+
+### Changed
+
+- **Technical Papers, Diagrams & Docs Parity (`paper/*.qmd`, `paper/_site/`, `docs/`):** Updated all 20 EN/DE Quarto technical papers and Mermaid architecture diagrams (`docs/diagrams/*.mmd`, `docs/diagrams.md`) for the v2 library split and `v2.0.2` algorithms (radial `k1` calibration v2 + Stage-1 Schur prior, `QUEST_SCAN_STATIC_LIMITS` `15/48 °/s` & `optical-perimeter`, symmetric head-axis `26°/32°` Cluster-ROIs with `< 24 px` `decimate = 1` protection and `captureProfile: 'max'`, `minLeadSec` & `trackingFade`, and `WebXR-Spatial-Toolbox` boundaries), and regenerated `paper/_site/`.
+
+### Fixed
+
+- **TypeScript Declarations (`types/`):** Added missing definitions for `captureProfile` and `k1` (`types/scan-policy.d.ts`, `types/focus-scheduler.d.ts`), `LightQualityMetrics`, `focusTagIds`, and `measuredCameraHz` / `measuredSubmitHz` / `measuredDetectHz` (`types/common.d.ts`); removed unused `MAX_PROFILE_FOREGROUND_TAGS` in `src/scan-policy.mjs`.
+- **Target Viewer, Candidate Server & Asset Provenance:** Replaced broken `./quest.html` and deleted `./assets/qr_eb_mess_icu.png` references in `examples/target.html`; made sibling mounts optional in `scripts/serve-candidate.mjs`; updated `print/SOURCE.json` SHA-256 checksums, `THIRD_PARTY_NOTICES.md`, `docs/*.md`, and `.github/workflows/ci.yml` (`build-diagrams.mjs --check`, `examples/testing.mjs`, `scripts/analyze-calibration.mjs`).
+
 ## [2.0.2] - 2026-12-01
 
 ### Added

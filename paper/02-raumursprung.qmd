@@ -1,12 +1,12 @@
 ---
 lang: de
 title: "Den Raumursprung am L-Winkel verankern"
-subtitle: "Fachdiagramm 02 · Arbeitsfassung"
+subtitle: "Fachdiagramm 02 · Technisches Kurzpaper · @pimav/webxr-apriltag v2.0.3"
 ---
 
 [English](02-world-origin.html){hreflang=en lang=en} · **Deutsch** · [Kapitelübersicht](uebersicht.html)
 
-Alle drei Tags des ruhenden L-Winkels definieren in jeder Ansicht denselben physischen Ursprung. Bewegt der Nutzer den Kopf, ändert sich die Viewerpose. Der zeitlich zugeordnete optische Messwert sollte den Winkel dennoch immer am selben Ort im XR-Raum ergeben.
+Alle drei Tags des ruhenden L-Winkels (`350/351/352` auf A4 oder `370/371/372` am Tablet über `setTagIds`) definieren in jeder Ansicht denselben physischen Ursprung. Bewegt der Nutzer den Kopf, ändert sich die Viewerpose. Der zeitlich zugeordnete optische Messwert sollte den Winkel dennoch immer am selben Ort im XR-Raum ergeben.
 
 ## Vom Bildzeitpunkt zum Anker
 
@@ -14,16 +14,16 @@ Für Bildzeit $t_i$, kalibrierten Zeitversatz $\Delta t$ und Kamera $C$ am Viewe
 
 $$T_{W\leftarrow L,i}=T_{W\leftarrow H}(t_i+\Delta t)\,T_{H\leftarrow C}\,T_{C\leftarrow L,i}.$$
 
-Der Sammler verlangt mindestens fünf verschiedene Beobachtungen über mindestens eine Sekunde. Er bildet den komponentenweisen Median der Translation und mittelt die vorzeichengleich ausgerichteten Einheitsquaternionen mit anschließender Normierung. Die größten Abweichungen dürfen 5 mm und 1,5° betragen. Für die Reprojektion gilt in der Bibliothek standardmäßig 1 px RMS. Die Quest-Demo setzt 1,15 px und aktiviert die weiche Zurückweisung einzelner Beobachtungen.
+`createStableLCollector` verlangt mindestens fünf verschiedene Beobachtungen über mindestens eine Sekunde (innerhalb eines `2,5 s`-Fensters und mit `< 700 ms` Lücke). Er bildet den komponentenweisen Median der Translation und mittelt die vorzeichengleich ausgerichteten Einheitsquaternionen mit anschließender Normierung. Die größten Abweichungen dürfen `5 mm` und `1,5°` betragen. Für die Reprojektion gilt in der Bibliothek standardmäßig `1,0 px` RMS (`ANCHOR_QUALITY`). Das Minimalbeispiel setzt `1,15 px` und `softReject: true`, sodass kurze Bewegungsunschärfe einen Frame überspringt, ohne den Puffer zu löschen.
 
 ## Nach der Übergabe
 
-Aus der akzeptierten Pose entsteht ein nativer XR-Anker. Jeder weitere XR-Frame fragt dessen Ankerraum ab. In SCAN kann die Kamera weiter Objekte beobachten. MEASURE stoppt die Kamera. Die früher berichteten 89–90 FPS beschreiben den XR-Zyklus bei gesetztem Anker und ausgeschalteter Kamera. Die optische Trackingrate des neuen Verfahrens erfordert eine eigene Messung.
+Aus der akzeptierten Pose erzeugt `createLAnchorController` synchron in einem aktiven `XRFrame` einen nativen `XRAnchor` und liest dessen Ankerraum in jedem weiteren XR-Frame. Anwendungen, die nur das feste L-Koordinatensystem brauchen, können die Kamera sofort stoppen (`90 FPS` reiner Ankerbetrieb). Für bewegte Zusatztags bleibt die Kamera aktiv (`#trackLoose` in `examples/minimal.mjs`; `SCAN` / `MEASURE` in `WebXR-Spatial-Toolbox`). Die früher berichteten `89–90 FPS` beschreiben den XR-Zyklus bei gesetztem Anker und ausgeschalteter Kamera.
 
-**Prüfung.** Bei festliegendem Winkel die Blickrichtung ändern und die optische Weltpose mit dem Anker vergleichen. Distanz und Winkelabweichung protokollieren. Fehlt die native Ankerpose, gilt der Anker als verloren.
+**Prüfung.** Bei festliegendem Winkel die Blickrichtung ändern und die optische Weltpose per `createAnchorAudit` mit dem Anker vergleichen. Distanz, Winkelabweichung und Reprojektions-RMS protokollieren. `src/anchor-audit.mjs` bleibt strikt passiv (`usedToCorrectAnchor: false`); beim späteren Tracking loser Tags auf einem A4-Rig nutzt `createTagInLTracker` optional `createDampedAnchorCorrection` gegen Ankerdrift, ohne den nativen `XRAnchor` zu überschreiben. Fehlt die native Ankerpose, meldet der Controller `anchor-tracking-lost`.
 
 ## Implementierung
 
-v1.4.0 · 2026-11-27 · [src/anchor.mjs](https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/v1.4.0/src/anchor.mjs) · [src/anchor-audit.mjs](https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/v1.4.0/src/anchor-audit.mjs) · [examples/quest.mjs](https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/v1.4.0/examples/quest.mjs)
+v2.0.3 · 2026-12-01 · [src/anchor.mjs](https://github.com/PiMaV/WebXR-AprilTag/blob/v2.0.3/src/anchor.mjs) · [src/anchor-audit.mjs](https://github.com/PiMaV/WebXR-AprilTag/blob/v2.0.3/src/anchor-audit.mjs) · [examples/minimal.mjs](https://github.com/PiMaV/WebXR-AprilTag/blob/v2.0.3/examples/minimal.mjs)
 
 Prüflauf im Repository · `node --test tests/anchor.test.mjs tests/anchor-audit.test.mjs`

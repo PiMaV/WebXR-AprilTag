@@ -1,18 +1,18 @@
 flowchart TD
-  C["Project tag candidates into camera coordinates"] --> R["Rank by activity and optical-axis angle<br/>20° enter / 26° exit"]
-  R --> M{"Foreground selection"}
-  M -->|"None or more than 3 active"| W["Wide search"]
+  C["Project tag candidates (with k1)<br/>frustum in camera, angle around viewer head axis"] --> R["Rank all in-cone candidates (equal parity)<br/>26° enter / 32° exit cone, 3° primary sticky"]
+  R --> M{"Foreground & pixel budget"}
+  M -->|"None or ROI area > 58% of frame"| W["Wide search (crowd-wide / idle)"]
   M -->|"1 selected"| F["Single focus"]
-  M -->|"2–3 selected"| G["Multi-focus"]
-  F --> S{"Sweep due or 3 partial misses?"}
+  M -->|"2+ selected (merged Cluster-ROIs, ≤16)"| G["Multi-focus (Cluster-ROI)"]
+  F --> S{"Bg sweep due or 3 partial misses?"}
   G --> S
   S -->|"Yes"| B["Background or recovery sweep"]
   S -->|"No"| A{"Only resting locked tags?"}
-  A -->|"Yes"| P["Precision ROI with local refinement"]
-  A -->|"No"| Q["Speed-first ROI<br/>large crops d=2, small d=1.5"]
-  Q --> H{"Any crop hit after retries?"}
+  A -->|"Yes"| P["Precision ROI (small <52k px² or <24 px → d=1)"]
+  A -->|"No"| Q["Speed-first Cluster-ROI<br/>minTagEdgePx <24 px → d=1 ref=1<br/>≥24k px² → d=2 ref=1, <24k → d=1.5 ref=0"]
+  Q --> H{"All requested IDs hit after retries?"}
   P --> H
-  H -->|"No"| Z["Same-frame full search at d=3"]
-  H -->|"Yes"| U["Report seen IDs and misses to scheduler"]
+  H -->|"No (miss or missing required ID)"| Z["Same-frame full search at d=3"]
+  H -->|"Yes"| U["Report seen IDs and misses to scan policy"]
   Z --> U
   B --> U

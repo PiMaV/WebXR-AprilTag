@@ -1,28 +1,36 @@
 ---
 lang: de
 title: "Die nächste Pose zwischen Kamerabildern vorhersagen"
-subtitle: "Fachdiagramm 06 · Arbeitsfassung"
+subtitle: "Fachdiagramm 06 · Technisches Kurzpaper · @pimav/webxr-apriltag v2.0.3"
 ---
 
 [English](06-prediction.html){hreflang=en lang=en} · **Deutsch** · [Kapitelübersicht](uebersicht.html)
 
-Zwei optische Beobachtungen liefern eine lineare Geschwindigkeit im L-System und eine Winkelgeschwindigkeit im lokalen Tagsystem. Die Beträge sind auf 1,8 m/s und 8 rad/s begrenzt. Bei Zeitabständen außerhalb von 12–350 ms wird die Geschwindigkeit zurückgesetzt. Bei gültigem Abstand mischt der Prädiktor den Messwert mit der vorherigen Schätzung. Ein negatives Skalarprodukt der linearen Geschwindigkeiten signalisiert eine Umkehr und gibt der neuen Beobachtung volles Gewicht.
+Zwei optische Beobachtungen liefern eine lineare Geschwindigkeit im L-System und eine Winkelgeschwindigkeit im lokalen Tagsystem. Der Prädiktor (`createTagMotionPredictor`) begrenzt ihre Beträge auf `1,8 m/s` und `8 rad/s`. Bei Zeitabständen außerhalb von `12–350 ms` wird die Geschwindigkeit zurückgesetzt. Bei gültigem Abstand mischt der Prädiktor den Messwert mit der vorherigen Schätzung (`velocityAlpha = 0,72`). Ein negatives Skalarprodukt der linearen Geschwindigkeiten signalisiert eine Umkehr und gibt der neuen Beobachtung volles Gewicht (`1,0`).
 
-## Änderung des Vorhersagehorizonts
+## Vorhersagehorizont und Passthrough-Anzeigelatenz
 
-Sei $a$ das Alter der letzten Beobachtung in Sekunden. Der aktuelle Vorlauf und die vorhergesagte Position sind
+Sei $a = t_{\mathrm{Abfrage}} - t_{\mathrm{obs}}$ das Beobachtungsalter in Sekunden relativ zum abgefragten Zeitpunkt. Für positiven Vorlauf ($a \ge 0$) gelten
 
 $$h(a)=\min(0.120,0.90a)\exp[-\max(0,a-0.120)/0.085],\qquad
 \hat p=p+vh(a).$$
 
-Die Orientierung wird mit dem lokalen Rotationsvektor $\omega h(a)$ fortgeschrieben. Unter 0,015 m/s **und** 4°/s bleibt die letzte Pose erhalten. Zuvor galten 0,58 für das Gewicht der neuen Geschwindigkeit, 0,72 für den Vorlauffaktor und 105 ms als Obergrenze. Jetzt gelten **0,72, 0,90 und 120 ms**. Bei einer 100 ms alten Beobachtung und gleichförmig 1 m/s ergibt das 90 mm statt bisher 72 mm Vorlauf. Das ist ein Rechenbeispiel. Bei einer noch unbeobachteten Umkehr kann der größere Vorlauf zum Überschwingen führen.
+Die Orientierung wird mit dem lokalen Rotationsvektor $\omega h(a)$ fortgeschrieben. Unter `0,015 m/s` **und** `4 °/s` bleibt die letzte Pose unverändert. Bei einer `100 ms` alten Beobachtung und gleichförmig `1 m/s` ergibt das `90 mm` statt der früheren `72 mm` (`0,58 / 0,72 / 105 ms`). Bei noch unbeobachteter Umkehr vergrößert der Vorlauf entsprechend das Überschwingen.
 
-Für die Anzeige bewegter Objekte erfasst die Demo die Differenz zwischen bisheriger Anzeige und neuer Vorhersage. Ihre Positionskomponente nimmt pro Renderintervall mit $\exp(-\Delta t/\tau)$ ab. Im optischen Aktualisierungspfad für bewegte Tags gilt $\tau=48$ ms. Der ROI-Planer kann unabhängig davon die Vorhersage zur geplanten Bildzeit abrufen. Eine geglättete Anzeige liefert keine zusätzliche optische Messung.
+Für grafische Overlays direkt über dem Quest-3-Passthrough-Bild entsteht zusätzlich eine Anzeigelatenz (`~28 ms` in `examples/minimal.mjs`). Mit einem begrenzten negativen Vorlauf (`predict(tagId, xrTimeMs - 28, { minLeadSec: -0.05 })`) gilt für $a < 0$ `h(a) = max(minLeadSec, 0.90a)`, sodass die gezeichnete Kontur präzise auf dem Videobild liegt, während der Fokusplaner weiter positiven Vorlauf (`xrTimeMs + 40`, `minLeadSec: 0`) abruft. Die nachgelagerte exponentielle Display-Glättung ($\tau = 48\,\text{ms}$) liegt in `WebXR-Spatial-Toolbox`.
 
-**Prüfung.** Bei einer abrupt umkehrenden Bahn den Vorhersagefehler gegenüber der nächsten Messung vor und nach der Umkehr getrennt angeben. Gleiches Beobachtungsalter wählen, damit eine höhere Detektorrate nicht irrtümlich dem Prädiktor zugerechnet wird.
+## Blickwinkelabhängiges Abblenden (`trackingFade`)
+
+Seitliche Bewegung quer zur Kamera verursacht deutlich früher Bewegungsunschärfe als eine Bewegung entlang der Blicklinie. Mit bekannter Viewerposition im L-System berechnet `trackingFade(tagId, nowMs, viewerPos)` eine effektive Geschwindigkeit
+
+$$v_{\mathrm{eff}} = \sqrt{v_{\perp}^2 + (0.30\,v_{\parallel})^2},$$
+
+wobei axiale Bewegung entlang des Sehstrahls mit `0,30`, laterale Bewegung hingegen voll gewichtet wird. Zwischen `0` und `600 mm/s` bleibt die Deckkraft bei `1,0`, sinkt zwischen `600` und `1000 mm/s` weich auf `0,25` (`fadeAttackTauSec = 0,06 s`, `fadeReleaseTauSec = 0,22 s`) und blendet ohne frische Optik zwischen `0,35` und `0,90 s` auf `0` aus (passend zur `950 ms`-Ausfallgrenze). `offsetEstimate` schätzt allokationsfrei den verbleibenden räumlichen Zeichenversatz.
+
+**Prüfung.** Bei abrupter Umkehr den Vorhersagefehler vor und nach der Umkehr bei gleichem Beobachtungsalter getrennt auswerten und prüfen, dass seitliche `600–1000 mm/s` abblenden, rein axiale Bewegung aber sichtbar bleibt.
 
 ## Implementierung
 
-v1.4.0 · 2026-11-27 · [src/tag-predictor.mjs](https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/v1.4.0/src/tag-predictor.mjs) · [examples/quest.mjs](https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/v1.4.0/examples/quest.mjs)
+v2.0.3 · 2026-12-01 · [src/tag-predictor.mjs](https://github.com/PiMaV/WebXR-AprilTag/blob/v2.0.3/src/tag-predictor.mjs) · [examples/minimal.mjs](https://github.com/PiMaV/WebXR-AprilTag/blob/v2.0.3/examples/minimal.mjs)
 
 Prüflauf im Repository · `node --test tests/tag-predictor.test.mjs`

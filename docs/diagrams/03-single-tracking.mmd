@@ -1,12 +1,12 @@
 flowchart TD
-  F["Camera frame + capture time"] --> D["detector-worker (WASM)<br/>decimate, two-stage"]
+  F["Camera frame + capture time"] --> D["detector-worker (WASM)<br/>decimate, two-stage / Focus-ROI"]
   D --> C["4 corners (LL,LR,UR,UL)"]
-  C --> PNP["solveSingleTagPose<br/>PnP with K and per-ID-class edge length"]
+  C --> PNP["solveSingleTagPose<br/>PnP (+k1 undistortion) & class/custom edgeMm"]
   PNP --> RMS{"Reprojection RMS ok?<br/>Frame evidence: pixels changed?"}
   RMS -- no --> X["discard"]
   RMS -- yes --> T["Time alignment<br/>viewer pose at t_cap + Δt"]
-  T --> BR{"Same-frame optical L available?<br/>3 tags, ≤1 px, within 4 cm / 3.5°"}
-  BR -->|"Use optical L or XR reference"| G{"Motion gate<br/>static or carried head-motion limits"}
+  T --> BR{"Same-frame optical bridge?<br/>optical-perimeter (≤1.4 px) or optical-l (≤1.0 px)<br/>within 4 cm / 3.5° of XR"}
+  BR -->|"Optical L/perimeter or damped XR fallback"| G{"Motion gate<br/>static (15–48°/s XR) or carried (40–108°/s XR)"}
   G -- reject --> X
-  G -- accept --> L["lFromTag = lFromCamera × cameraFromTag"]
-  L --> OUT["Tag pose in L-frame"]
+  G -- accept --> L["lFromTag = lFromCamera × cameraFromTag<br/>(+ createDampedAnchorCorrection on A4)"]
+  L --> OUT["poseL in L-frame (metres) + validity"]

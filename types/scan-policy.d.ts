@@ -33,9 +33,10 @@ export interface ScanPolicySettings {
   } | null;
   fastScan?: boolean;
   recordAll?: boolean;
+  captureProfile?: 'balanced' | 'max' | string;
   headAngDegPerSec?: number;
   extraPriorPoints?: unknown[] | null;
-  cameraModel?: { width: number; height: number; cx: number; cy: number; fx?: number; fy?: number } | null;
+  cameraModel?: { width: number; height: number; cx: number; cy: number; fx?: number; fy?: number; k1?: number } | null;
 }
 
 export interface ScanPolicyDecision {
@@ -80,7 +81,7 @@ export interface ScanPolicy {
   replaceTargets(targets: ScanPolicyTarget[] | null | undefined): void;
   hasActive(nowMs: number): boolean;
   focusIds(): Set<number>;
-  decision(): unknown;
+  decision(): Record<string, unknown>;
   settings(input?: ScanPolicySettings): ScanPolicyDecision;
 }
 

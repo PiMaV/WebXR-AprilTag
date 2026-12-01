@@ -1,33 +1,39 @@
 ---
 lang: de
 title: "Wann ein fehlender Perimetermarker die Tischkontur ändern darf"
-subtitle: "Fachdiagramm 08 · Arbeitsfassung"
+subtitle: "Fachdiagramm 08 · Anwendungsschicht (WebXR-Spatial-Toolbox) → Landmarks in @pimav/webxr-apriltag v2.0.3"
 ---
 
 [English](08-perimeter.html){hreflang=en lang=en} · **Deutsch** · [Kapitelübersicht](uebersicht.html)
 
-Die Bestätigung von Tag 353 aktiviert den Perimeter aus L-Winkel und den Markern 353–359. Eine aus Kamerazentrum $c$ beobachtete Markerposition $p$ lässt sich entlang des Sehstrahls auf die Tischebene $z=0$ projizieren.
+> **Modulgrenze (ab v2.0.0):** Perimeter-Zustandsautomat, elastische Membran und die `z = 0`-Triangulation (`src/perimeter-fence.mjs`) liegen in [**WebXR-Spatial-Toolbox**](https://github.com/PiMaV/WebXR-Spatial-Toolbox) ([q3.mess.engineering](https://q3.mess.engineering/), Basis `11064e1`). Konvergierte `{ id, points }`-Landmarks fließen direkt in **`@pimav/webxr-apriltag`** (`createTagInLTracker` / `resolveCameraInL` `optical-perimeter`, siehe [Fachdiagramm 03](03-einzelmarker.html)).
+
+Die Bestätigung von Tag `353` aktiviert den Perimeter aus L-Winkel und den Markern `353–359`. Eine aus Kamerazentrum $c$ beobachtete Markerposition $p$ lässt sich entlang des Sehstrahls auf die Tischebene $z=0$ projizieren:
 
 $$q=c+\lambda(p-c),\qquad\lambda=\frac{c_z}{c_z-p_z}.$$
 
-Die Implementierung begrenzt Höhe, Strahlneigung und horizontale Korrektur. Ist die Strahlprojektion unzuverlässig, verwendet sie $(p_x,p_y,0)$. Die vorgegebene Markerreihenfolge bestimmt die Polygonkanten. Position und Gierwinkel werden geglättet. Ein Sprung über 15 cm innerhalb von 500 ms erfordert eine weitere Beobachtung im Abstand von höchstens 6 cm zur vorgeschlagenen neuen Position.
+Die Implementierung begrenzt Höhe, Strahlneigung und horizontale Korrektur; bei unzuverlässiger Projektion fällt sie auf $(p_x,p_y,0)$ zurück. Die feste Markerreihenfolge bestimmt die Polygonkanten im Uhrzeigersinn (`350 → 352 → 358 → 353 → 357 → 354 → 359 → 355 → 356 → 351 → 350`). Position und Gierwinkel werden geglättet. Ein Sprung über `15 cm` innerhalb von `500 ms` erfordert eine Bestätigung innerhalb von `6 cm`.
 
-**Wann die Grenzanzeige umschaltet.** Die Demo verwendet die XY-Koordinaten des bewegten Tagzentrums in der Tischebene. Sie bestimmt den kürzesten Abstand zu einer Polygonkante, außen positiv und innen negativ. Bei mehr als 8 mm Außenabstand wird die Warnung aktiv, bei 2 mm oder weniger erlischt sie. Bei 5 mm außen bleibt somit der vorherige Zustand erhalten. Die Zaunhöhe von 20 cm betrifft nur die Darstellung.
+**Grenzwertalarm und elastische Membran:** Die Toolbox berechnet den vorzeichenbehafteten XY-Abstand zur Polygonkante (außen positiv, innen negativ). Außenalarm und elastische Membrandurchdringung (`locatePerimeterCrossing`) schalten über `+8 mm` außen ein und bei `+2 mm` oder weniger wieder aus (`PERIMETER_OUTSIDE_HYSTERESIS_M`). Bei `5 mm` bleibt der vorherige Zustand erhalten. Die Zaunhöhe von `20 cm` betrifft nur die Darstellung.
+
+## Mehransichten-Konvergenz für `z = 0`-Landmarks
+
+Stabile Marker `353–359` können zusätzlich als optische Lokalisierungs-Landmarks dienen (`PERIMETER_LANDMARK_DEFAULTS`): Nach mindestens `6` unterschiedlichen Schlüsselbildern (`>= 4 cm` / `>= 4°` Abstand), `>= 12 cm` Kamerabasis, `>= 8°` Parallaxe und `>= 1 s` Zeitspanne mit `<= 8 mm` / `3°` Streuung liefert `triangulateTagOnZ0` metrische `z = 0`-Eckpunkte `{ id, points }` an `resolveCameraInL` (`optical-perimeter`) in `@pimav/webxr-apriltag`, wo `solveLandmarkConsensus` verschobene Marker per Ausreißertest isoliert.
 
 ## War ein fehlender Marker tatsächlich erkennbar?
 
-Nach Dezimierung kann selbst eine Vollbildsuche einen schräg gesehenen Tag verfehlen. Die neue Prüfung schätzt die **kurze projizierte Kante in Detektorpixeln**
+Nach Dezimierung kann eine Vollbildsuche einen schräg gesehenen Tag verfehlen. Die Prüflogik schätzt die **kurze projizierte Kante in Detektorpixeln**:
 
 $$b_{\mathrm{kurz}}\approx\frac{s\min(f_x,f_y)}{z}\frac{\cos\phi}{d}.$$
 
-Dabei ist $s$ die physische Kantenlänge, $z$ die optische Tiefe, $\phi$ der Winkel zwischen Tischnormale und Blicklinie und $d$ der Dezimierungsfaktor. Bei $s=20$ mm, $f=880$ px, $z=0{,}8$ m, $\cos\phi=0{,}7$ und $d=2$ ergeben sich 7,7 px. Die lokale Schwelle beträgt 7 px. Die Ansicht besteht damit die Größenprüfung. Bei Dezimierung 3 ergeben sich nur 5,1 px. Liegt das projizierte Zentrum mindestens 12 px innerhalb einer vorgegebenen Suchregion (Prior-ROI), setzt das Sichtbarkeitsmodell wegen der Verfeinerung dort $d=1$.
+Dabei ist $s$ die physische Kantenlänge, $z$ die optische Tiefe, $\phi$ der Winkel zwischen Tischnormale und Blicklinie und $d$ der Dezimierungsfaktor. Bei $s=20$ mm, $f=880$ px, $z=0{,}8$ m, $\cos\phi=0{,}7$ und $d=2$ ergeben sich `7,7 px` (über der Schwelle von `7 px`), bei $d=3$ nur `5,1 px`. Liegt das projizierte Zentrum mindestens `12 px` innerhalb einer Prior-ROI, rechnet das Modell wegen der Verfeinerung mit $d=1$.
 
-Zusätzlich prüft die Anwendung Abstand, Blickwinkel, Bildrandreserve und eine ins Bild projizierte Totzone von 4 cm. Die Bildrandreserve je Achse beträgt mindestens 64 px oder 8 % der jeweiligen Bilddimension, je nachdem, was größer ist, zuzüglich der projizierten Totzone. Frische breite Suchen und Vollbild-Rückfallsuchen können ab 0,55 Konfidenz Fehlbelege liefern. Frames mit Dezimierung über 2 ohne Prior-ROIs sind ausgeschlossen. Erfolgreiche reine ROI-Suchen und eingefrorene Bilder werden übersprungen. Handverdeckung oder unzureichende Sichtbarkeit setzen die Fehlhistorie des betroffenen Markers zurück. Erst **mindestens acht qualifizierte Fehlbeobachtungen und mindestens 2,5 s** seit dem ersten gezählten Fehlschlag erlauben das Entfernen. Kurzes Wegsehen hat damit eine andere Wirkung als eine längere, klare Sicht auf eine inzwischen leere Markerposition.
+Zusätzlich verlangt die Prüfung geeigneten Abstand, Blickwinkel, eine Bildrandreserve (`max(64 px, 8 %)`) je Achse sowie eine projizierte `4 cm`-Totzone. Frische breite Suchen und Vollbild-Rückfälle liefern ab `0,55` Konfidenz Fehlbelege; Frames mit `decimate > 2` ohne Prior-ROIs, erfolgreiche reine ROI-Suchen und eingefrorene Bilder werden übersprungen. Handverdeckung oder schlechte Sicht setzen die Fehlhistorie zurück. Erst **mindestens 8 qualifizierte Fehlbeobachtungen über mindestens `2,5 s`** entfernen den Marker.
 
-**Prüfung.** Bei gleichen Kameraposen die Dezimierung variieren und Handverdeckung simulieren. Ein abwesender Tag darf erst aus der Kontur fallen, wenn beide Fehlerschwellen unter geeigneten Sichtbedingungen erreicht sind.
+**Prüfung.** Dezimierung variieren und Handverdeckung simulieren, um vorschnelles Entfernen auszuschließen, sowie `optical-perimeter`-Konsens mit verschobenen Markern in `resolveCameraInL` prüfen.
 
 ## Implementierung
 
-v1.4.0 · 2026-11-27 · [src/perimeter-fence.mjs](https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/v1.4.0/src/perimeter-fence.mjs) · [examples/quest.mjs](https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/v1.4.0/examples/quest.mjs)
+Anwendungsschicht in [WebXR-Spatial-Toolbox](https://github.com/PiMaV/WebXR-Spatial-Toolbox) (`src/perimeter-fence.mjs`, `examples/quest.mjs`; Basis [`11064e1`](https://github.com/PiMaV/WebXR-AprilTag/tree/11064e1)) · Bibliotheks-Brücke `optical-perimeter` in `@pimav/webxr-apriltag` v2.0.3: [src/motion-guard.mjs](https://github.com/PiMaV/WebXR-AprilTag/blob/v2.0.3/src/motion-guard.mjs)
 
-Prüflauf im Repository · `node --test tests/perimeter-fence.test.mjs`
+Prüflauf für `optical-perimeter` im Repository · `node --test tests/motion-guard.test.mjs` (Zustandsautomat- und Pruning-Tests laufen in `WebXR-Spatial-Toolbox`).

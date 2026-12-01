@@ -1,6 +1,6 @@
 # LLM brief
 
-Browser library for AprilTag detection and metric poses relative to a measured L-angle. Tested on Meta Quest 3. `@pimav/webxr-apriltag` 2.0.0 is tagged `v2.0.0`. Not published to npm. Pages: `https://pimav.github.io/WebXR-AprilTag/`. The Quest demo is `https://q3.mess.engineering/` (WebXR-Spatial-Toolbox).
+Browser library for AprilTag detection and metric poses relative to a measured L-angle. Tested on Meta Quest 3. `@pimav/webxr-apriltag` is at `2.0.3`. Not published to npm. Pages: `https://pimav.github.io/WebXR-AprilTag/`. The Quest demo is `https://q3.mess.engineering/` (WebXR-Spatial-Toolbox).
 
 Runtime tracking matches WebXR-AprilTag `9dc536f` (v0.1.4), which was accepted on a Quest 3. The git history and papers come from Quest3-WebXR-AprilTag v1.9.0 (`11064e1`). Do not edit those two comparison trees or WebXR-Spatial-Toolbox `2132fd6` to “fix” this candidate.
 
@@ -29,9 +29,10 @@ Runtime tracking matches WebXR-AprilTag `9dc536f` (v0.1.4), which was accepted o
 - Scan: `src/scan-policy.mjs`
 - Worker and WASM: `src/detector-worker.js`, `vendor/apriltag/` (from `import.meta.url`)
 - Rigs: `rigs/ms-qr-main-l.json`, `rigs/ms-qr-tablet-l.json`
-- Example: `examples/minimal.html`, `examples/minimal.mjs`
+- Example: `index.html`, `examples/minimal.mjs` (plus `examples/minimal.html` redirect stub)
+- Testing harness: `examples/testing.html`, `examples/testing.mjs`
 - Contract: `docs/interface.md`
-- Papers: `paper/` (Quarto). Rendered HTML already in `paper/_site/` from the v1.9.0 tree.
+- Papers: `paper/` (Quarto). Rendered HTML lives in `paper/_site/` (`quarto render paper` regenerates it).
 
 ## Run
 
@@ -40,6 +41,6 @@ npm test
 npm run serve:candidate
 ```
 
-Quest, with that server on port 8765: `https://lab.ole.icu/v2/examples/minimal.html`
+Quest, with that server on port 8765: `https://lab.ole.icu/v2/` (testing harness: `https://lab.ole.icu/v2/examples/testing.html`)
 
 Toolbox against this candidate: `https://lab.ole.icu/toolbox/examples/quest.html` (import map `/apriltag/src/index.mjs` is this worktree).

@@ -5,7 +5,7 @@
 - [Calibration](#calibration)
 - [Origin Tracking (L-angle → XRAnchor)](#origin-tracking-langle--xranchor)
 - [Single Tracking](#single-tracking)
-- [Multi Tracking (Focus-ROI)](#multi-tracking-focusroi)
+- [Multi Tracking (Cluster-ROI)](#multi-tracking-clusterroi)
 - [Hand Coupling](#hand-coupling)
 - [Prediction](#prediction)
 - [Path Fusion & Smoothing](#path-fusion--smoothing)
@@ -13,57 +13,59 @@
 
 ## Overview
 
-All modules in context; yellow = one-time, blue = live, green = output.
+All modules in context; yellow = one-time, blue = live library (`@pimav/webxr-apriltag`), purple = Spatial Toolbox app (`q3.mess.engineering`), green = output.
 
-Technical papers · [English](../paper/overview.qmd) | [Deutsch](../paper/uebersicht.qmd)
+Technical papers · [English](../paper/_site/overview.html) | [Deutsch](../paper/_site/uebersicht.html)
 
 ```mermaid
 flowchart LR
   classDef once fill:#fde68a,stroke:#b45309,color:#000
   classDef live fill:#bfdbfe,stroke:#1d4ed8,color:#000
+  classDef app fill:#ede9fe,stroke:#6d28d9,color:#000
   classDef out fill:#bbf7d0,stroke:#15803d,color:#000
-  CAM["Passthrough camera<br/>image and capture timestamp"]:::live
+  CAM["Passthrough camera<br/>30 fps image + capture time"]:::live
   DET["AprilTag WASM<br/>image corners"]:::live
-  CAL["1 Calibration<br/>K, viewerFromCameraGL, timeOffset"]:::once
-  ORI["2 Origin Lock<br/>L-angle 350/351/352 → XRAnchor"]:::once
-  SINGLE["3 Single Tracking<br/>PnP + time alignment"]:::live
-  MULTI["4 Multi Tracking<br/>Focus-ROI, 3 tags"]:::live
-  HAND["5 Hand Coupling<br/>90 Hz rigid body"]:::live
-  PRED["6 Prediction<br/>damped lead pose"]:::live
-  PATH["7 Path Fusion<br/>trail smoothing"]:::live
-  FENCE["8 Perimeter Fence<br/>353–359"]:::live
-  OUT["Scene at XR render cadence<br/>coordinates in L-frame"]:::out
+  CAL["1 Calibration<br/>K (+k1), viewerFromCameraGL, Δt"]:::once
+  ORI["2 Origin Lock<br/>L-angle 350/351/352 or 370/371/372 → XRAnchor"]:::once
+  SINGLE["3 Single Tracking<br/>PnP (+k1) + optical bridge + motion gate"]:::live
+  MULTI["4 Multi Tracking<br/>Cluster-ROI & 26°/32° cone"]:::live
+  HAND["5 Hand Coupling<br/>90 Hz rigid body (Toolbox)"]:::app
+  PRED["6 Prediction<br/>damped lead / display lag + fade"]:::live
+  PATH["7 Path Fusion<br/>gap breaks & trail smoothing (Toolbox)"]:::app
+  FENCE["8 Perimeter Fence<br/>353–359 & z=0 landmarks (Toolbox)"]:::app
+  OUT["Scene at XR render cadence<br/>metric poseL in L-frame"]:::out
   CAM --> DET
   DET -->|"stationary reference"| CAL --> ORI
   ORI -->|"anchor frame"| OUT
   ORI -->|"reference for SCAN"| SINGLE
   DET -->|"tag corners"| SINGLE
   SINGLE -->|"track candidates"| MULTI
-  MULTI -.->|"next search regions"| DET
+  MULTI -.->|"Cluster-ROI / wide policy"| DET
   SINGLE -->|"optical updates"| PRED --> OUT
   SINGLE -->|"grasp confirmed"| HAND --> OUT
   HAND -->|"pending trail"| PATH
   SINGLE -->|"optical confirmation"| PATH --> OUT
   SINGLE -->|"table markers"| FENCE --> OUT
+  FENCE -.->|"z=0 landmarks"| SINGLE
 ```
 
 ## Calibration
 
 `solveCalibration` in `src/solver.mjs`, gates from `docs/architecture.md`.
 
-Camera extrinsics and time offset · [English](../paper/01-calibration.qmd) | [Deutsch](../paper/01-kalibrierung.qmd)
+Camera extrinsics and time offset · [English](../paper/_site/01-calibration.html) | [Deutsch](../paper/_site/01-kalibrierung.html)
 
 ```mermaid
 flowchart TD
-  A["Orbit head around L-angle<br/>(3 tags, tag36h11)"] --> B{"Diversity gate<br/>≥30 views, 2 rotation axes,<br/>≥10 cm translation"}
+  A["Orbit head around L-angle<br/>(3 tags, tag36h11)"] --> B{"Diversity gate<br/>≥30 views, 2 rotation axes,<br/>≥10 cm translation (+ edge coverage if radial)"}
   B -- no --> A
   B -- yes --> S1
-  subgraph FIT ["solveCalibration (worker)"]
-    S1["Stage 1 fitIntrinsics<br/>planar BA, pseudo-Huber δ=3<br/>Schur complement"] --> S2
+  subgraph FIT ["solveCalibration (worker, v2)"]
+    S1["Stage 1 fitIntrinsics<br/>planar BA, pseudo-Huber δ=3, Schur complement<br/>centered-square / centered-radial / pinhole / pinhole-radial"] --> S2
     S2["Stage 2 fitHandEye<br/>viewerFromCameraGL, worldFromRig<br/>delay seeds −120 / 0 / +120 ms"] --> S3
-    S3["Stage 3 refineJointCalibration<br/>K + hand-eye + Δt jointly<br/>pixel reprojection, up to 48 views<br/>and up to 30 LM iterations"]
+    S3["Stage 3 refineJointCalibration<br/>K (+k1) + hand-eye + Δt jointly with Stage-1 Schur prior<br/>pixel reprojection, ≤48 views, ≤30 LM iters, ≤+0.15 px gate"]
   end
-  S3 --> H{"Holdout 80/20<br/>optical RMS: train <1.0 px, holdout <1.2 px<br/>joint holdout RMS <10 px<br/>P95 <8.5 mm / <1.5°<br/>≥2 equivalent seeds, spread <15 ms<br/>offset, camera position and uncertainty gates"}
+  S3 --> H{"Holdout 80/20<br/>optical RMS: train <1.0 px, holdout <1.2 px<br/>joint holdout RMS <10 px, P95 <8.5 mm / <1.5°<br/>≥2 equivalent seeds, spread <15 ms, |k1| <0.45<br/>offset, camera position & uncertainty gates"}
   H -- fail --> A
   H -- pass --> V{"Verifying<br/>all 3 tags, fresh views, motion >4 cm<br/>RMS <1.2 px, P95 <8.5 mm / <1.4°"}
   V -- fail --> A
@@ -77,76 +79,76 @@ flowchart TD
 
 `src/anchor.mjs`, `src/anchor-audit.mjs`.
 
-Technical paper · [English](../paper/02-world-origin.qmd) | [Deutsch](../paper/02-raumursprung.qmd)
+Technical paper · [English](../paper/_site/02-world-origin.html) | [Deutsch](../paper/_site/02-raumursprung.html)
 
 ```mermaid
 flowchart TD
-  OBS["Observation 350/351/352<br/>camera frame"] --> ASSOC["associateAnchorCapture<br/>interpolate XR pose at t_cap + Δt"]
+  OBS["Observation 350/351/352 or 370/371/372<br/>camera frame"] --> ASSOC["associateAnchorCapture<br/>interpolate XR pose at t_cap + Δt"]
   ASSOC --> EQ["worldFromL =<br/>worldFromViewer(t+Δt) × viewerFromCameraGL × cameraFromL"]
   EQ --> COL{"createStableLCollector<br/>≥5 samples, span ≥1 s<br/>spread ≤5 mm / ≤1.5°<br/>RMS ≤1 px default / 1.15 px demo"}
   COL -- unstable --> OBS
   COL -- stable --> MED["Median pose"]
   MED --> ANC["frame.createAnchor(rigid)"]
   ANC --> POSE["Read anchor pose each XR frame"]
-  ANC --> SCAN["SCAN: camera observes tags"]
-  ANC --> MEASURE["MEASURE: camera off"]
-  OBS -.-> AUD["anchor-audit<br/>check reprojection against anchor"]
+  ANC --> SCAN["Track loose tags / SCAN: camera on"]
+  ANC --> MEASURE["Anchor-only 90 FPS / MEASURE: camera off"]
+  OBS -.-> AUD["anchor-audit (read-only)<br/>check reprojection against anchor"]
   POSE -.-> AUD
 ```
 
 ## Single Tracking
 
-detection → PnP → time alignment → motion gate (`src/detector.mjs`, `src/motion-guard.mjs`).
+detection → PnP → time alignment → optical bridge / motion gate (`src/rig.mjs`, `src/motion-guard.mjs`, `src/tag-in-l.mjs`).
 
-Technical paper · [English](../paper/03-single-tag.qmd) | [Deutsch](../paper/03-einzelmarker.qmd)
+Technical paper · [English](../paper/_site/03-single-tag.html) | [Deutsch](../paper/_site/03-einzelmarker.html)
 
 ```mermaid
 flowchart TD
-  F["Camera frame + capture time"] --> D["detector-worker (WASM)<br/>decimate, two-stage"]
+  F["Camera frame + capture time"] --> D["detector-worker (WASM)<br/>decimate, two-stage / Focus-ROI"]
   D --> C["4 corners (LL,LR,UR,UL)"]
-  C --> PNP["solveSingleTagPose<br/>PnP with K and per-ID-class edge length"]
+  C --> PNP["solveSingleTagPose<br/>PnP (+k1 undistortion) & class/custom edgeMm"]
   PNP --> RMS{"Reprojection RMS ok?<br/>Frame evidence: pixels changed?"}
   RMS -- no --> X["discard"]
   RMS -- yes --> T["Time alignment<br/>viewer pose at t_cap + Δt"]
-  T --> BR{"Same-frame optical L available?<br/>3 tags, ≤1 px, within 4 cm / 3.5°"}
-  BR -->|"Use optical L or XR reference"| G{"Motion gate<br/>static or carried head-motion limits"}
+  T --> BR{"Same-frame optical bridge?<br/>optical-perimeter (≤1.4 px) or optical-l (≤1.0 px)<br/>within 4 cm / 3.5° of XR"}
+  BR -->|"Optical L/perimeter or damped XR fallback"| G{"Motion gate<br/>static (15–48°/s XR) or carried (40–108°/s XR)"}
   G -- reject --> X
-  G -- accept --> L["lFromTag = lFromCamera × cameraFromTag"]
-  L --> OUT["Tag pose in L-frame"]
+  G -- accept --> L["lFromTag = lFromCamera × cameraFromTag<br/>(+ createDampedAnchorCorrection on A4)"]
+  L --> OUT["poseL in L-frame (metres) + validity"]
 ```
 
-## Multi Tracking (Focus-ROI)
+## Multi Tracking (Cluster-ROI)
 
-Movable tags 300–349 (`src/camera.mjs`, `docs/controls.md`).
+Generic tags x00–x49 (`src/focus-scheduler.mjs`, `src/scan-policy.mjs`, `src/detector.mjs`).
 
-Technical paper · [English](../paper/04-multi-tag-focus.qmd) | [Deutsch](../paper/04-mehrmarker-fokus.qmd)
+Technical paper · [English](../paper/_site/04-multi-tag-focus.html) | [Deutsch](../paper/_site/04-mehrmarker-fokus.html)
 
 ```mermaid
 flowchart TD
-  C["Project tag candidates into camera coordinates"] --> R["Rank by activity and optical-axis angle<br/>20° enter / 26° exit"]
-  R --> M{"Foreground selection"}
-  M -->|"None or more than 3 active"| W["Wide search"]
+  C["Project tag candidates (with k1)<br/>frustum in camera, angle around viewer head axis"] --> R["Rank all in-cone candidates (equal parity)<br/>26° enter / 32° exit cone, 3° primary sticky"]
+  R --> M{"Foreground & pixel budget"}
+  M -->|"None or ROI area > 58% of frame"| W["Wide search (crowd-wide / idle)"]
   M -->|"1 selected"| F["Single focus"]
-  M -->|"2–3 selected"| G["Multi-focus"]
-  F --> S{"Sweep due or 3 partial misses?"}
+  M -->|"2+ selected (merged Cluster-ROIs, ≤16)"| G["Multi-focus (Cluster-ROI)"]
+  F --> S{"Bg sweep due or 3 partial misses?"}
   G --> S
   S -->|"Yes"| B["Background or recovery sweep"]
   S -->|"No"| A{"Only resting locked tags?"}
-  A -->|"Yes"| P["Precision ROI with local refinement"]
-  A -->|"No"| Q["Speed-first ROI<br/>large crops d=2, small d=1.5"]
-  Q --> H{"Any crop hit after retries?"}
+  A -->|"Yes"| P["Precision ROI (small <52k px² or <24 px → d=1)"]
+  A -->|"No"| Q["Speed-first Cluster-ROI<br/>minTagEdgePx <24 px → d=1 ref=1<br/>≥24k px² → d=2 ref=1, <24k → d=1.5 ref=0"]
+  Q --> H{"All requested IDs hit after retries?"}
   P --> H
-  H -->|"No"| Z["Same-frame full search at d=3"]
-  H -->|"Yes"| U["Report seen IDs and misses to scheduler"]
+  H -->|"No (miss or missing required ID)"| Z["Same-frame full search at d=3"]
+  H -->|"Yes"| U["Report seen IDs and misses to scan policy"]
   Z --> U
   B --> U
 ```
 
 ## Hand Coupling
 
-`src/hand-coupling.mjs`.
+Application layer in `WebXR-Spatial-Toolbox` (`q3.mess.engineering`).
 
-Technical paper · [English](../paper/05-hand-coupling.qmd) | [Deutsch](../paper/05-handkopplung.qmd)
+Technical paper · [English](../paper/_site/05-hand-coupling.html) | [Deutsch](../paper/_site/05-handkopplung.html)
 
 ```mermaid
 stateDiagram-v2
@@ -167,7 +169,7 @@ stateDiagram-v2
 
 Damped Constant-Velocity 6DOF (`src/tag-predictor.mjs`).
 
-Technical paper · [English](../paper/06-prediction.qmd) | [Deutsch](../paper/06-praediktion.qmd)
+Technical paper · [English](../paper/_site/06-prediction.html) | [Deutsch](../paper/_site/06-praediktion.html)
 
 ```mermaid
 flowchart TD
@@ -179,44 +181,50 @@ flowchart TD
   REV -- no --> A2["α = 0.72"]
   A1 --> EMA["v ← (1−α)v_prev + α·v"]
   A2 --> EMA
-  EMA --> ST[("State per tag")]
-  ST --> P["predict(tagId, now)<br/>age = now − t_obs"]
+  EMA --> ST[("State per tag<br/>+ view-relative trackingFade (0.6–1.0 m/s)")]
+  ST --> P["predict(tagId, now, {minLeadSec})<br/>age = now − t_obs"]
   P --> STILL{"Stationary?<br/>v <1.5 cm/s and ω <4°/s"}
   STILL -- yes --> LAST["Last pose"]
-  STILL -- no --> LEAD["lead = min(0.120 s, 0.90·age) · exp(−max(0, age−0.12)/0.085)"]
-  LEAD --> EXT["pose' = pose × exp(ω·lead)<br/>pos' = pos + v·lead"]
-  EXT --> OUT["Rigid lead pose"]
+  STILL -- no --> LEAD{"age ≥ 0 or minLeadSec < 0?"}
+  LEAD -->|"ROI / positive lead"| POS["lead = min(0.120 s, 0.90·age) · exp(−max(0, age−0.12)/0.085)"]
+  LEAD -->|"Display lag (minLeadSec < 0)"| NEG["lead = max(minLeadSec, 0.90·age)"]
+  POS --> EXT["pose' = pose × exp(ω·lead)<br/>pos' = pos + v·lead"]
+  NEG --> EXT
+  EXT --> OUT["Rigid lead / display-lag pose"]
 ```
 
 ## Path Fusion & Smoothing
 
-`src/path-smoother.mjs`.
+Application layer in `WebXR-Spatial-Toolbox` (`q3.mess.engineering`).
 
-Technical paper · [English](../paper/07-trajectory-correction.qmd) | [Deutsch](../paper/07-bahnkorrektur.qmd)
+Technical paper · [English](../paper/_site/07-trajectory-correction.html) | [Deutsch](../paper/_site/07-bahnkorrektur.html)
 
 ```mermaid
 flowchart LR
   H["Hand prediction 90 Hz<br/>PendingTrail"] --> COMMIT["Commit segment"]
-  OPT["Confirming optical pose"] --> ERR["Endpoint error e = optical − segment end<br/>clipped to ≤3.5 cm"]
-  COMMIT --> ERR
+  OPT["Confirming optical pose"] --> GAP{"Occlusion / pause gap?<br/>≥550 ms & ≥30 mm or ≥160 mm / 320 ms"}
+  GAP -- yes --> BR["New segment + 0.9 mm grey transfer bridge<br/>(+ 180° pass/reversal analysis)"]
+  GAP -- no --> ERR["Endpoint error e = optical − segment end<br/>clipped to ≤3.5 cm"]
+  COMMIT --> GAP
   ERR --> FUSE["fuseCommittedTrailSegment<br/>point i gets e·(i+1)/n·0.45"]
   FUSE --> SMOOTH["smoothLineTail / smoothAxisTail"]
-  SMOOTH --> STYLE["Speed → tube radius,<br/>ribbon width, heat color"]
-  STYLE --> TRAIL["3D trail without sawtooth"]
+  SMOOTH --> STYLE["3 mm unique-ID / Turbo 0–600 mm/s<br/>or perimeter-dashed tube"]
+  STYLE --> TRAIL["3D trail without sawtooth (Toolbox)"]
 ```
 
 ## Perimeter Fence
 
-`src/perimeter-fence.mjs`.
+Application layer in `WebXR-Spatial-Toolbox` (`q3.mess.engineering`); converged landmarks feed `createTagInLTracker` (`optical-perimeter`).
 
-Technical paper · [English](../paper/08-perimeter.qmd) | [Deutsch](../paper/08-tischkontur.qmd)
+Technical paper · [English](../paper/_site/08-perimeter.html) | [Deutsch](../paper/_site/08-tischkontur.html)
 
 ```mermaid
 stateDiagram-v2
   [*] --> idle
   idle --> offered: TL 353 discovered
   offered --> active: user confirms
-  active --> active: Marker update<br/>table-plane ray projection (z=0)<br/>yaw smoothing τ=65 ms<br/>jump >15 cm within 500 ms accepted only after 6 cm confirmation
+  active --> active: Marker update<br/>table-plane ray projection (z=0), yaw smoothing τ=65 ms<br/>jump >15 cm within 500 ms needs 6 cm confirmation<br/>elastic membrane breach & +8/+2 mm XY outside alarm
+  active --> active: Multi-view landmark convergence (≥6 keyframes, ≥12 cm baseline)<br/>exports perimeterLandmarks to resolveCameraInL
   active --> active: Remove marker after ≥8 eligible misses over ≥2.5 s
   note right of active
     Check decimated minor edge ≥7 px and border dead zone.
@@ -224,6 +232,6 @@ stateDiagram-v2
     Clockwise Polygon:
     350 → 352 → 358 → 353 → 357 → 354
     → 359 → 355 → 356 → 351 → 350
-    Fence 20 cm high
+    Fence 20 cm high (Toolbox)
   end note
 ```

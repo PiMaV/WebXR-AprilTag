@@ -2389,7 +2389,7 @@ font-size: .92rem; font-weight: 600; }
     <h2 id="toc-title">Table of contents</h2>
    
   <ul class="collapse">
-  <li><a href="#tracking-update-27-november-2026" id="toc-tracking-update-27-november-2026" class="nav-link active" data-scroll-target="#tracking-update-27-november-2026">Tracking update · 27 November 2026</a></li>
+  <li><a href="#summary-of-v2.0.3-changes" id="toc-summary-of-v2.0.3-changes" class="nav-link active" data-scroll-target="#summary-of-v2.0.3-changes">Summary of v2.0.3 changes</a></li>
   </ul>
 </nav>
 </div>
@@ -2401,7 +2401,7 @@ font-size: .92rem; font-weight: 600; }
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
 <h1 class="title">AprilTag tracking on Quest 3 in eight diagrams</h1>
-<p class="subtitle lead">Technical paper series</p>
+<p class="subtitle lead">Technical paper series · <span class="citation" data-cites="pimav/webxr-apriltag">@pimav/webxr-apriltag</span> v2.0.3</p>
 </div>
 
 
@@ -2419,81 +2419,89 @@ font-size: .92rem; font-weight: 600; }
 
 
 <p><strong>English</strong> · <a href="uebersicht.html" hreflang="de" lang="de">Deutsch</a></p>
-<p>The series follows a measurement from the corners of a tag in a camera image to its motion in WebXR space. Each paper addresses a physical question, derives the equations used by the implementation and shows how to check the result. All eight chapters are available as working drafts. The reference describes release <strong>v1.4.0</strong> (27 November 2026).</p>
-<p><strong>Code after the library split.</strong> Each chapter keeps the version, hardware, and measurement conditions written in that chapter. Prepared WebXR-AprilTag 2.0.0 contains detection, calibration, the L anchor, and the metric pose. Hand coupling, trajectory drawing, and the perimeter are implemented in WebXR-Spatial-Toolbox. Links that name a git revision still point at that revision.</p>
-<p><strong>Reading the results.</strong> Tag edge lengths and target coordinates set the metric scale. Choose the matching rig and verify the printed or displayed dimensions at 1:1. Calibration estimates the camera model and timing. The native anchor defines the origin for one XR session. An optical pose comes from a camera observation. A hand-driven or predicted pose can update on intervening XR frames. <a href="https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/v1.4.0/docs/markers.md">Target sizes and IDs</a></p>
+<p>The series follows a measurement from the corners of a tag in a camera image to its motion in WebXR space. Each paper addresses a physical question, derives the equations used by the implementation and shows how to check the result. The library chapters reflect <strong><code>@pimav/webxr-apriltag</code> v2.0.3</strong> (1 December 2026).</p>
+<p><strong>Architecture after the v2.0 library split.</strong> Chapters <code>01–04</code> and <code>06</code> belong to the zero-dependency tracking library <a href="https://github.com/PiMaV/WebXR-AprilTag"><code>@pimav/webxr-apriltag</code></a> (<code>src/</code>). Chapters <code>05</code> (hand coupling), <code>07</code> (trajectory correction) and <code>08</code> (tabletop perimeter) belong to the companion application <a href="https://github.com/PiMaV/WebXR-Spatial-Toolbox"><code>WebXR-Spatial-Toolbox</code></a> (<a href="https://q3.mess.engineering/">q3.mess.engineering</a>); converged <code>z = 0</code> <code>perimeterLandmarks</code> from Chapter <code>08</code> can be passed back into <code>createTagInLTracker</code> in Chapter <code>03</code>.</p>
+<p><strong>Reading the results.</strong> Tag edge lengths and target coordinates set the metric scale. Choose the matching rig (A4 <code>350–352</code> or Tablet <code>370–372</code>) and verify the printed or displayed dimensions at 1:1. Calibration estimates the camera model (including optional radial <code>k1</code>) and timing. The native anchor defines the origin for one XR session. An optical pose comes from a camera observation. A hand-driven or predicted pose can update on intervening XR frames. <a href="https://github.com/PiMaV/WebXR-AprilTag/blob/v2.0.3/docs/markers.md">Target sizes and IDs</a></p>
 <table class="caption-top table">
 <thead>
 <tr class="header">
 <th>Diagram</th>
+<th>Module scope</th>
 <th>Question</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td><strong>01 · <a href="01-calibration.html">Calibration</a></strong></td>
-<td>How can head motion around a stationary target reveal both the rigid camera-to-head transform and the time offset between the camera and WebXR?</td>
+<td><code>@pimav/webxr-apriltag</code></td>
+<td>How can head motion around a stationary target reveal camera intrinsics (<code>+ k1</code>), the rigid camera-to-head transform and the time offset between camera and WebXR?</td>
 </tr>
 <tr class="even">
 <td><strong>02 · <a href="02-world-origin.html">World origin</a></strong></td>
+<td><code>@pimav/webxr-apriltag</code></td>
 <td>When do optical estimates of the target’s position and orientation agree closely enough to establish an XR anchor?</td>
 </tr>
 <tr class="odd">
 <td><strong>03 · <a href="03-single-tag.html">Single-tag tracking</a></strong></td>
-<td>How do four image corners and a known edge length determine a metric pose? How can the tracker detect an implausible jump?</td>
+<td><code>@pimav/webxr-apriltag</code></td>
+<td>How do four image corners and a known edge length determine a metric pose, and how do optical bridges and motion gates reject implausible jumps?</td>
 </tr>
 <tr class="even">
 <td><strong>04 · <a href="04-multi-tag-focus.html">Multi-tag tracking</a></strong></td>
-<td>How should the detector allocate search windows and processing time across tags that differ in speed and visibility?</td>
+<td><code>@pimav/webxr-apriltag</code></td>
+<td>How does the Cluster-ROI gaze-cone scheduler allocate search windows and decimation across co-located and moving tags?</td>
 </tr>
 <tr class="odd">
 <td><strong>05 · <a href="05-hand-coupling.html">Hand coupling</a></strong></td>
+<td><code>WebXR-Spatial-Toolbox</code></td>
 <td>How can a measured hand-to-object offset carry the object pose forward, and when does the rigid-coupling assumption break down?</td>
 </tr>
 <tr class="even">
 <td><strong>06 · <a href="06-prediction.html">Prediction</a></strong></td>
-<td>How far can position and orientation be extrapolated from recent optical poses while waiting for the next observation?</td>
+<td><code>@pimav/webxr-apriltag</code></td>
+<td>How far can position and orientation be extrapolated (or lag-compensated) from recent optical poses, and when should visual confidence fade?</td>
 </tr>
 <tr class="odd">
 <td><strong>07 · <a href="07-trajectory-correction.html">Trajectory correction</a></strong></td>
-<td>How does a new optical pose correct the end of a predicted trajectory segment, and how is the correction distributed over earlier points?</td>
+<td><code>WebXR-Spatial-Toolbox</code></td>
+<td>How does a new optical pose correct a predicted trajectory segment, and when do occlusion gaps start a fresh segment?</td>
 </tr>
 <tr class="even">
 <td><strong>08 · <a href="08-perimeter.html">Perimeter</a></strong></td>
-<td>How do markers on a tabletop define the vertices of a spatial boundary, and how does uncertainty in one vertex affect its outline?</td>
+<td><code>WebXR-Spatial-Toolbox</code> → <code>03</code></td>
+<td>How do tabletop markers define a spatial boundary and converge into <code>z = 0</code> optical localization landmarks?</td>
 </tr>
 </tbody>
 </table>
-<p>The <a href="https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/main/docs/diagrams.md">diagram collection</a> shows how the modules fit together. <a href="index.html">How Quest 3 finds a moving AprilTag again</a> connects several of them using a pendulum as an example.</p>
-<section id="tracking-update-27-november-2026" class="level2">
-<h2 class="anchored" data-anchor-id="tracking-update-27-november-2026">Tracking update · 27 November 2026</h2>
+<p>The <a href="https://github.com/PiMaV/WebXR-AprilTag/blob/main/docs/diagrams.md">diagram collection</a> shows how the modules fit together. <a href="index.html">How Quest 3 finds a moving AprilTag again</a> illustrates the feedback loop using a v1.2.0 pendulum case study.</p>
+<section id="summary-of-v2.0.3-changes" class="level2">
+<h2 class="anchored" data-anchor-id="summary-of-v2.0.3-changes">Summary of v2.0.3 changes</h2>
 <table class="caption-top table">
 <thead>
 <tr class="header">
-<th>Change in the local revision</th>
+<th>Update through <code>v2.0.3</code></th>
 <th>Where to read the details</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td>Focused submissions move from the old 28 Hz ceiling to 60 Hz. Foreground crops and periodic wide sweeps have different costs.</td>
-<td><a href="04-multi-tag-focus.html">Camera cadence, detection time and hits per tag</a></td>
+<td>Radial <code>k1</code> calibration (<code>centered-radial</code>, <code>pinhole-radial</code>, <code>CALIBRATION_SOLVER_VERSION = 2</code>) and Stage-1 Schur-complement prior in joint BA (<code>0.15 px</code> gate).</td>
+<td><a href="01-calibration.html">Calibration stages and checks</a></td>
 </tr>
 <tr class="even">
-<td>Carried tags tolerate faster head turns. The optical predictor stays active during hand coupling and takes over at release.</td>
-<td><a href="03-single-tag.html">Motion gates</a> · <a href="05-hand-coupling.html">Hand-to-optical handover</a></td>
+<td>Joint <code>optical-perimeter</code> localization consensus (<code>solveLandmarkConsensus</code>), <code>15/48°/s</code> static scan gate (<code>QUEST_SCAN_STATIC_LIMITS</code>), and bounded <code>createDampedAnchorCorrection</code>.</td>
+<td><a href="03-single-tag.html">Motion gates and optical bridge</a> · <a href="08-perimeter.html">Perimeter landmarks</a></td>
 </tr>
 <tr class="odd">
-<td>A 100 ms old observation at 1 m/s advances 90 mm under the current predictor, previously 72 mm.</td>
-<td><a href="06-prediction.html">Prediction equations and limits</a></td>
+<td>Symmetric head-axis <code>26°/32°</code> gaze cone, equal in-cone Cluster-ROI merging (<code>58 %</code> pixel budget), <code>&lt; 24 px</code> <code>decimate = 1</code> protection, <code>captureProfile: &#39;max&#39;</code>, and Quest 3 A/B hardware benchmark (<code>7</code> × <code>20 mm</code> tags: <code>~8 Hz</code> → <code>24–25 Hz</code> at <code>30 Hz</code> camera, live in <code>examples/testing.html</code>).</td>
+<td><a href="04-multi-tag-focus.html">Cluster-ROI gaze-cone scheduling</a></td>
 </tr>
 <tr class="even">
-<td>Removal of a missing perimeter marker depends on effective image resolution, ROI coverage and time in view.</td>
-<td><a href="08-perimeter.html">Perimeter visibility</a></td>
+<td>Optional negative <code>minLeadSec</code> for passthrough display-lag compensation (<code>~28 ms</code>) and view-relative <code>trackingFade</code> (<code>0.60–1.00 m/s</code> lateral).</td>
+<td><a href="06-prediction.html">Prediction, display lag and tracking fade</a></td>
 </tr>
 </tbody>
 </table>
-<p>The rates above are configuration limits. The recorded hardware benchmark of 89–90 FPS covers the XR anchor loop. A before/after Quest measurement of fresh optical hits per second is still outstanding.</p>
 </section>
 
 </main>

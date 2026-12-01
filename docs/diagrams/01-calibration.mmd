@@ -1,13 +1,13 @@
 flowchart TD
-  A["Orbit head around L-angle<br/>(3 tags, tag36h11)"] --> B{"Diversity gate<br/>≥30 views, 2 rotation axes,<br/>≥10 cm translation"}
+  A["Orbit head around L-angle<br/>(3 tags, tag36h11)"] --> B{"Diversity gate<br/>≥30 views, 2 rotation axes,<br/>≥10 cm translation (+ edge coverage if radial)"}
   B -- no --> A
   B -- yes --> S1
-  subgraph FIT ["solveCalibration (worker)"]
-    S1["Stage 1 fitIntrinsics<br/>planar BA, pseudo-Huber δ=3<br/>Schur complement"] --> S2
+  subgraph FIT ["solveCalibration (worker, v2)"]
+    S1["Stage 1 fitIntrinsics<br/>planar BA, pseudo-Huber δ=3, Schur complement<br/>centered-square / centered-radial / pinhole / pinhole-radial"] --> S2
     S2["Stage 2 fitHandEye<br/>viewerFromCameraGL, worldFromRig<br/>delay seeds −120 / 0 / +120 ms"] --> S3
-    S3["Stage 3 refineJointCalibration<br/>K + hand-eye + Δt jointly<br/>pixel reprojection, up to 48 views<br/>and up to 30 LM iterations"]
+    S3["Stage 3 refineJointCalibration<br/>K (+k1) + hand-eye + Δt jointly with Stage-1 Schur prior<br/>pixel reprojection, ≤48 views, ≤30 LM iters, ≤+0.15 px gate"]
   end
-  S3 --> H{"Holdout 80/20<br/>optical RMS: train <1.0 px, holdout <1.2 px<br/>joint holdout RMS <10 px<br/>P95 <8.5 mm / <1.5°<br/>≥2 equivalent seeds, spread <15 ms<br/>offset, camera position and uncertainty gates"}
+  S3 --> H{"Holdout 80/20<br/>optical RMS: train <1.0 px, holdout <1.2 px<br/>joint holdout RMS <10 px, P95 <8.5 mm / <1.5°<br/>≥2 equivalent seeds, spread <15 ms, |k1| <0.45<br/>offset, camera position & uncertainty gates"}
   H -- fail --> A
   H -- pass --> V{"Verifying<br/>all 3 tags, fresh views, motion >4 cm<br/>RMS <1.2 px, P95 <8.5 mm / <1.4°"}
   V -- fail --> A

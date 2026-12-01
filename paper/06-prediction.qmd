@@ -1,28 +1,36 @@
 ---
 lang: en
 title: "Predicting the next pose between camera frames"
-subtitle: "Diagram 06 · Working draft"
+subtitle: "Diagram 06 · Technical paper · @pimav/webxr-apriltag v2.0.3"
 ---
 
 **English** · [Deutsch](06-praediktion.html){hreflang=de lang=de} · [Paper overview](overview.html)
 
-Two optical observations give a linear velocity in the L frame and an angular velocity in the tag’s local frame. The predictor bounds their magnitudes at 1.8 m/s and 8 rad/s. A gap outside 12–350 ms resets the velocity estimate. For valid intervals, the measured velocity is blended with the previous estimate. A reversal detected by a negative linear velocity dot product gives the new observation full weight.
+Two optical observations give a linear velocity in the L frame and an angular velocity in the tag’s local frame. The predictor (`createTagMotionPredictor`) bounds their magnitudes at `1.8 m/s` and `8 rad/s`. A gap outside `12–350 ms` resets the velocity estimate. For valid intervals, the measured velocity is blended with the previous estimate (`velocityAlpha = 0.72`). A reversal detected by a negative linear velocity dot product gives the new observation full weight (`1.0`).
 
-## Changes to the prediction horizon
+## Prediction horizon and passthrough display lag
 
-Let $a$ be the age of the last observation in seconds. The current lead and predicted position are
+Let $a = t_{\mathrm{query}} - t_{\mathrm{obs}}$ be the observation age in seconds relative to the queried timestamp. For positive ages ($a \ge 0$), the physical lead and predicted position are
 
 $$h(a)=\min(0.120,0.90a)\exp[-\max(0,a-0.120)/0.085],\qquad
 \hat p=p+vh(a).$$
 
-Orientation advances by a local rotation with rotation vector $\omega h(a)$. At speeds below 0.015 m/s **and** 4°/s the last pose is returned. The previous implementation used velocity weight 0.58, lead gain 0.72 and a 105 ms cap. The new values are **0.72, 0.90 and 120 ms**. For a 100 ms observation age and steady 1 m/s motion this moves the estimate 90 mm forward, compared with 72 mm previously. This is a model calculation. A reversal that has not yet been observed can increase overshoot.
+Orientation advances by a local rotation with rotation vector $\omega h(a)$. At speeds below `0.015 m/s` **and** `4°/s`, the last pose is returned unchanged. For a `100 ms` observation age and steady `1 m/s` motion, this advances the estimate `90 mm` forward (compared with `72 mm` under the earlier `0.58 / 0.72 / 105 ms` weights). This is a model calculation; an unobserved reversal can increase overshoot.
 
-The moving-object display now captures the difference between the previous display and the new prediction. Its positional offset decays by $\exp(-\Delta t/\tau)$ at each render step, with $\tau=48$ ms on the moving optical update path. The ROI planner can independently request a prediction at its planned image time. Smoothing the visible object does not create a new optical observation.
+When rendering overlays directly on Quest 3 passthrough video, the optical display exhibits an additional compositor latency (`~28 ms` in `examples/minimal.mjs`). Passing a bounded negative lead limit (`predict(tagId, xrTimeMs - 28, { minLeadSec: -0.05 })`) allows `h(a) = max(minLeadSec, 0.90a)` when $a < 0$, pulling rendered outlines slightly back onto the video frame while the Focus-ROI planner continues to query positive lead (`xrTimeMs + 40`, `minLeadSec: 0`) without disturbing callers. Downstream display-error exponential smoothing ($\tau = 48\,\text{ms}$) resides in `WebXR-Spatial-Toolbox`.
 
-**Check.** In a trajectory with an abrupt reversal, report error against the next measured pose separately before and after reversal. Compare at the same observation age so changes in detector cadence cannot masquerade as predictor improvements.
+## View-relative confidence fading (`trackingFade`)
+
+Lateral object speed across the camera sensor induces motion blur and loss of tracking much earlier than motion along the viewing ray. Given the viewer position in the L frame, `trackingFade(tagId, nowMs, viewerPos)` computes an effective speed
+
+$$v_{\mathrm{eff}} = \sqrt{v_{\perp}^2 + (0.30\,v_{\parallel})^2},$$
+
+weighting axial velocity along the viewing ray at `0.30` while penalising lateral motion at full weight. Opacity remains `1.0` across `0–600 mm/s`, smoothly fades to `0.25` across `600–1000 mm/s` (`fadeAttackTauSec = 0.06 s`, `fadeReleaseTauSec = 0.22 s`), and fades to `0` if optical observations become stale across `0.35–0.90 s` (matching the `950 ms` live dropout cutoff). `offsetEstimate` provides an allocation-free scalar estimate of the remaining spatial draw lag.
+
+**Check.** In a trajectory with an abrupt reversal, report error against the next measured pose separately before and after reversal, and verify that lateral `600–1000 mm/s` fades cleanly while pure axial motion stays opaque.
 
 ## Implementation
 
-v1.4.0 · 2026-11-27 · [src/tag-predictor.mjs](https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/v1.4.0/src/tag-predictor.mjs) · [examples/quest.mjs](https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/v1.4.0/examples/quest.mjs)
+v2.0.3 · 2026-12-01 · [src/tag-predictor.mjs](https://github.com/PiMaV/WebXR-AprilTag/blob/v2.0.3/src/tag-predictor.mjs) · [examples/minimal.mjs](https://github.com/PiMaV/WebXR-AprilTag/blob/v2.0.3/examples/minimal.mjs)
 
 Run from the repository root · `node --test tests/tag-predictor.test.mjs`

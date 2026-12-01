@@ -1,27 +1,29 @@
 flowchart LR
   classDef once fill:#fde68a,stroke:#b45309,color:#000
   classDef live fill:#bfdbfe,stroke:#1d4ed8,color:#000
+  classDef app fill:#ede9fe,stroke:#6d28d9,color:#000
   classDef out fill:#bbf7d0,stroke:#15803d,color:#000
-  CAM["Passthrough camera<br/>image and capture timestamp"]:::live
+  CAM["Passthrough camera<br/>30 fps image + capture time"]:::live
   DET["AprilTag WASM<br/>image corners"]:::live
-  CAL["1 Calibration<br/>K, viewerFromCameraGL, timeOffset"]:::once
-  ORI["2 Origin Lock<br/>L-angle 350/351/352 → XRAnchor"]:::once
-  SINGLE["3 Single Tracking<br/>PnP + time alignment"]:::live
-  MULTI["4 Multi Tracking<br/>Focus-ROI, 3 tags"]:::live
-  HAND["5 Hand Coupling<br/>90 Hz rigid body"]:::live
-  PRED["6 Prediction<br/>damped lead pose"]:::live
-  PATH["7 Path Fusion<br/>trail smoothing"]:::live
-  FENCE["8 Perimeter Fence<br/>353–359"]:::live
-  OUT["Scene at XR render cadence<br/>coordinates in L-frame"]:::out
+  CAL["1 Calibration<br/>K (+k1), viewerFromCameraGL, Δt"]:::once
+  ORI["2 Origin Lock<br/>L-angle 350/351/352 or 370/371/372 → XRAnchor"]:::once
+  SINGLE["3 Single Tracking<br/>PnP (+k1) + optical bridge + motion gate"]:::live
+  MULTI["4 Multi Tracking<br/>Cluster-ROI & 26°/32° cone"]:::live
+  HAND["5 Hand Coupling<br/>90 Hz rigid body (Toolbox)"]:::app
+  PRED["6 Prediction<br/>damped lead / display lag + fade"]:::live
+  PATH["7 Path Fusion<br/>gap breaks & trail smoothing (Toolbox)"]:::app
+  FENCE["8 Perimeter Fence<br/>353–359 & z=0 landmarks (Toolbox)"]:::app
+  OUT["Scene at XR render cadence<br/>metric poseL in L-frame"]:::out
   CAM --> DET
   DET -->|"stationary reference"| CAL --> ORI
   ORI -->|"anchor frame"| OUT
   ORI -->|"reference for SCAN"| SINGLE
   DET -->|"tag corners"| SINGLE
   SINGLE -->|"track candidates"| MULTI
-  MULTI -.->|"next search regions"| DET
+  MULTI -.->|"Cluster-ROI / wide policy"| DET
   SINGLE -->|"optical updates"| PRED --> OUT
   SINGLE -->|"grasp confirmed"| HAND --> OUT
   HAND -->|"pending trail"| PATH
   SINGLE -->|"optical confirmation"| PATH --> OUT
   SINGLE -->|"table markers"| FENCE --> OUT
+  FENCE -.->|"z=0 landmarks"| SINGLE

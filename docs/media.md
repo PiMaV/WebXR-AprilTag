@@ -1,6 +1,8 @@
 # Demo Media Integration Guide
 
-Three demo videos are produced separately for the **Quest3-WebXR-AprilTag** public release. Neither [`README.md`](../README.md) nor [`index.html`](../index.html) links to non-existent video files or placeholder URLs while production is in progress.
+> **Historical / Companion App Note:** Since the `v2.0.0` repository split, the full Quest 3 spatial application (HUD, trails, perimeter) and its showcase media slots belong to **`WebXR-Spatial-Toolbox`** (`https://q3.mess.engineering/`). This file is kept as the media encoding specification from the pre-split `Quest3-WebXR-AprilTag` app; `index.html` and `README.md` in `@pimav/webxr-apriltag` do not contain `#demo-video` or `<!-- MEDIA_SLOT -->`.
+
+Three demo videos are produced separately for the **Quest3-WebXR-AprilTag / WebXR-Spatial-Toolbox** public release. Neither [`README.md`](../README.md) nor [`index.html`](../index.html) links to non-existent video files or placeholder URLs while production is in progress.
 
 ---
 

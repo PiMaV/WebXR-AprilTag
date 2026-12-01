@@ -1,10 +1,12 @@
 ---
 lang: en
 title: "When the hand can carry the tag pose"
-subtitle: "Diagram 05 · Working draft"
+subtitle: "Diagram 05 · Application layer (WebXR-Spatial-Toolbox · q3.mess.engineering)"
 ---
 
 **English** · [Deutsch](05-handkopplung.html){hreflang=de lang=de} · [Paper overview](overview.html)
+
+> **Module boundary (since v2.0.0):** The hand-coupling controller (`createTagHandCoupler`) and resting tag action controls live in the companion application [**WebXR-Spatial-Toolbox**](https://github.com/PiMaV/WebXR-Spatial-Toolbox) ([q3.mess.engineering](https://q3.mess.engineering/), behaviour baseline `11064e1`), while the optical predictor (`createTagMotionPredictor`) used for handover lives in **`@pimav/webxr-apriltag`**.
 
 A hand passing near a tag can look like a grasp in a single image. Coupling therefore compares **changes in pose** across time. The application aligns the hand history with the optical capture and estimates the tag relative to the hand $B$ in the target frame $L$.
 
@@ -15,14 +17,14 @@ A rigid grasp should keep $X$ approximately constant. Typical evidence includes 
 
 ## Following and releasing
 
-While coupled, the XR hand drives the display between optical observations. The newer fast path also samples the hand at the target ROI time, while optical observations keep the independent tag predictor warm. On a normal release, the display can hand over to this predictor. The previous display-to-prediction offset decays over successive XR frames. Timeout and watchdog paths can return to the last optical pose. A 500 ms post-release search boost enlarges the ROI to help find the freely moving tag.
+While coupled, the XR hand drives the display between optical observations (`90 Hz`). The fast focus path also samples the hand history at the planned ROI time, while optical observations keep `@pimav/webxr-apriltag`'s independent tag predictor warm (`createTagMotionPredictor`). On a normal release, the display hands over to this predictor; the previous display-to-prediction offset decays over successive XR frames. Timeout (`120 ms` hand lost / `520 ms` optics stale) and watchdog paths fall back to the last optical pose. A `500 ms` post-release search boost enlarges the ROI to help reacquire the freely moving tag.
 
-The local action controls use a separate rest test. Finger-proximity checks for recording and marking run for visible, uncoupled tags whose display pose has remained within 12 mm and about 8° for 500 ms. This avoids probing action buttons on moving objects.
+The local resting controls use a separate rest test (`updateTagRestState` / `evaluateTagActionPills`). Compact icon-only action buttons (Record `●`/`■` and Pin) appear only for visible, uncoupled tags (with bimanual stillness tolerance when another tag is carried) whose display pose has remained within `12 mm` and about `8°` for `500 ms`. This avoids probing buttons on moving objects.
 
 **Check.** Compare a tag carried by a pinched hand, a hand passing over a stationary tag, and a release while the object is still moving. Record the last hand-driven pose, the first optical pose and their time difference. The continuity of the displayed pose and the time of the next independent optical hit measure different things.
 
 ## Implementation
 
-v1.4.0 · 2026-11-27 · [src/tag-tap.mjs](https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/v1.4.0/src/tag-tap.mjs) · [src/hand-coupling.mjs](https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/v1.4.0/src/hand-coupling.mjs) · [src/tag-predictor.mjs](https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/v1.4.0/src/tag-predictor.mjs) · [examples/quest.mjs](https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/v1.4.0/examples/quest.mjs)
+Application layer in [WebXR-Spatial-Toolbox](https://github.com/PiMaV/WebXR-Spatial-Toolbox) (`src/hand-coupling.mjs`, `src/tag-tap.mjs`, `examples/quest.mjs`; v1.9.0 baseline [`11064e1`](https://github.com/PiMaV/WebXR-AprilTag/tree/11064e1)) · Optical handover predictor in `@pimav/webxr-apriltag` v2.0.3: [src/tag-predictor.mjs](https://github.com/PiMaV/WebXR-AprilTag/blob/v2.0.3/src/tag-predictor.mjs)
 
-Run from the repository root · `node --test tests/hand-coupling.test.mjs tests/tag-predictor.test.mjs tests/tag-tap.test.mjs`
+Verify the library's optical predictor from this repository root · `node --test tests/tag-predictor.test.mjs` (run coupling & action-pill tests in `WebXR-Spatial-Toolbox`).

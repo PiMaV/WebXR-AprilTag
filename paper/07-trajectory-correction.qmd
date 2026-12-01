@@ -1,27 +1,32 @@
 ---
 lang: en
 title: "Correcting a recorded trajectory with optical observations"
-subtitle: "Diagram 07 · Working draft"
+subtitle: "Diagram 07 · Application layer (WebXR-Spatial-Toolbox · q3.mess.engineering)"
 ---
 
 **English** · [Deutsch](07-bahnkorrektur.html){hreflang=de lang=de} · [Paper overview](overview.html)
 
-The hand tracker can supply several poses between optical observations. During recording these samples first enter a pending buffer. A valid optical observation confirms samples up to its timestamp. A watchdog release or timeout discards outstanding samples. A line drawn for display and a sequence confirmed by the camera therefore have different sampling histories.
+> **Module boundary (since v2.0.0):** Trajectory recording, occlusion-gap segmentation, path smoothing, and pass/reversal inspection (`src/path-smoother.mjs`) live in the companion application [**WebXR-Spatial-Toolbox**](https://github.com/PiMaV/WebXR-Spatial-Toolbox) ([q3.mess.engineering](https://q3.mess.engineering/), behaviour baseline `11064e1`), consuming poses returned by `@pimav/webxr-apriltag`.
+
+The hand tracker can supply several poses between optical observations. During recording these samples first enter a pending buffer (`PendingTrail`). A valid optical observation confirms samples up to its timestamp. A watchdog release or timeout discards outstanding samples. A line drawn for display and a sequence confirmed by the camera therefore have different sampling histories.
 
 ## Distributing an endpoint discrepancy
 
-For $n$ confirmed samples, let $e=p_{\mathrm{optical}}-p_n$ be the difference at the end of the segment. Limit its magnitude to 35 mm while preserving direction to obtain $\bar e$. For $i=1,\dots,n$ the corrected positions are
+For $n$ confirmed samples, let $e=p_{\mathrm{optical}}-p_n$ be the difference at the end of the segment. `fuseCommittedTrailSegment` limits its magnitude to `35 mm` while preserving direction to obtain $\bar e$. For $i=1,\dots,n$ the corrected positions are
 
 $$p'_i=p_i+0.45\,\frac{i}{n}\bar e.$$
 
 With five samples and a 20 mm endpoint discrepancy along one axis, the first point moves by 1.8 mm and the last by 9 mm. The maximum endpoint correction in one pass is 15.75 mm. The segment retains part of the discrepancy to avoid a sudden jump. This operation changes translation only.
 
-The line renderer separately smooths the most recent interior points with a short binomial filter, keeps the latest endpoint fixed and caps displacement from the raw line at 12 mm in the demo. The tracking update changes how predictions reach the buffer during hand release. The fusion weights above are unchanged in the inspected revision.
+The line renderer separately smooths recent interior points with a short binomial filter (`smoothLineTail`), keeps the latest endpoint fixed and caps displacement from the raw line at `12 mm` in the toolbox session.
 
-**Check.** Compare a committed segment with its pending inputs before display smoothing. Check the correction direction, preservation of orientations and the absence of samples later than the confirming optical timestamp.
+## Occlusion gaps and overlapping passes
+
+- **Occlusion segmentation ("Hand-Cover = Pen Lift"):** When optical visibility drops out or recording pauses across a gap, `shouldStartNewTrailSegment` (`TRAIL_GAP_DEFAULTS`: `>= 550 ms` and `>= 30 mm` displacement, or `>= 160 mm` unbridged jump across `>= 320 ms`) splits the polyline instead of bridging unrecorded motion with a straight tube, rendering a thin `0.9 mm` grey transfer bridge and end/start caps.
+- **Reversal & pass analysis:** Along back-and-forth trajectories (such as opening and closing a door), `analyzeTrailSegmentPasses` and `pickPreferredMeasureCandidate` detect 180° direction reversals so `MEASURE` hovering and pinning stay on the active pass (`PASS x/y`) and flag spans that cross a reversal (`↩ PATH`).
+
+**Check.** Compare a committed segment with its pending inputs before display smoothing. Verify the correction direction, preservation of orientations, clean gap breaks across occlusions, and the absence of samples later than the confirming optical timestamp.
 
 ## Implementation
 
-v1.4.0 · 2026-11-27 · [src/path-smoother.mjs](https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/v1.4.0/src/path-smoother.mjs) · [src/hand-coupling.mjs](https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/v1.4.0/src/hand-coupling.mjs) · [examples/quest.mjs](https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/v1.4.0/examples/quest.mjs)
-
-Run from the repository root · `node --test tests/path-smoother.test.mjs tests/hand-coupling.test.mjs`
+Application layer in [WebXR-Spatial-Toolbox](https://github.com/PiMaV/WebXR-Spatial-Toolbox) (`src/path-smoother.mjs`, `src/render-batch.mjs`, `examples/quest.mjs`; v1.9.0 baseline [`11064e1`](https://github.com/PiMaV/WebXR-AprilTag/tree/11064e1)). Run `path-smoother` unit tests in `WebXR-Spatial-Toolbox`.

@@ -4,7 +4,7 @@ format:
   html:
     code-summary: Modellcode anzeigen
 title: "Wie die Quest 3 einen bewegten AprilTag wiederfindet"
-subtitle: "Technisches Kurzpapier · Quest3-WebXR-AprilTag v1.2.0"
+subtitle: "Technisches Kurzpapier · Fallstudie (v1.2.0) & Bibliothekshinweise (v2.0.3)"
 abstract-title: Kurzfassung
 abstract: |
   Ein schwingendes Pendel stellt zwei verschiedene Aufgaben. Der Ursprung am Tisch soll
@@ -19,7 +19,7 @@ abstract: |
 
 [Zur Übersicht der acht Fachdiagramme und Kurzpaper](uebersicht.html)
 
-**Versionshinweis.** Das folgende Pendelexperiment bildet v1.2.0 ab. Die aktuellen Kapitel zu [Mehrmarker-Suche](04-mehrmarker-fokus.html), [Handkopplung](05-handkopplung.html) und [Prädiktion](06-praediktion.html) erklären den neuen Suchplan, die Freigabe und den geänderten Vorlauf.
+**Versionshinweis.** Das folgende Pendelexperiment bildet **v1.2.0** (Commit `591ecff`) ab. Seit der Aufteilung in v2.0 liegen Detektion, Kalibrierung, L-Anker, Bewegungsgates, `createTagInLTracker`, `createScanPolicy` und `createTagMotionPredictor` in **`@pimav/webxr-apriltag` (v2.0.3)**, während Handkopplung, Bahnzeichnung und Perimeter in **`WebXR-Spatial-Toolbox`** ([q3.mess.engineering](https://q3.mess.engineering/)) gepflegt werden. Die aktuellen Kapitel zur [Mehrmarker-Suche](04-mehrmarker-fokus.html), [Handkopplung](05-handkopplung.html) und [Prädiktion](06-praediktion.html) beschreiben den neuen Kopfachsen-Cluster-ROI-Planer (`26°/32°`, `58 %` Budget, `< 24 px` mit `decimate = 1`), den `0,72 / 0,90 / 120 ms`-Prädiktor mit `minLeadSec` und `trackingFade` sowie die `optical-perimeter`-Lokalisierung.
 
 ![Zwei Datenströme liefern einen ortsfesten Ursprung und bewegte Objektposen. Der gestrichelte Pfeil führt das aus der Objektpose berechnete Suchfenster (Region of Interest, ROI) zum Detektor zurück.](assets/graphical-abstract.svg){#fig-architecture width=100% fig-alt="Kamerabild und Kopfpose werden über AprilTag-Detektion, Kalibrierung und Zeitabgleich zusammengeführt. Ein nativer Anker trägt den Ursprung. Die Objektpose steuert die nächste Suchregion."}
 
@@ -73,31 +73,31 @@ Der Projektbericht dokumentiert Läufe auf einer Meta Quest 3 mit Oculus Browser
 | Reprojektionsfehler | 0,27–0,37 px RMS | Bildecken des Kalibrierrigs in zurückgehaltenen Ansichten |
 | Wiederholbarkeit | 2–4 mm | Wiederholte Messungen über eine Strecke von 1 m in verschiedenen Sitzungen |
 
-Für die absolute räumliche Genauigkeit fehlt eine unabhängige Referenzmessung. Der Solver kennzeichnet sein Ergebnis als `independentlyValidated: false`. Die optische Prüfung vergleicht die beobachtete Referenz mit dem nativen Anker und protokolliert die Abweichung. Eine Korrektur des Ankers ist in diesem Pfad ausdrücklich deaktiviert. Alle Codebelege beziehen sich auf den veröffentlichten Stand **v1.2.0**. [Solver-Ergebnis][solver] · [Optische Ankerprüfung][audit] · [Quellstand][revision]
+Für die absolute räumliche Genauigkeit fehlt eine unabhängige Referenzmessung. Der Solver kennzeichnet sein Ergebnis als `independentlyValidated: false`. Im untersuchten Stand v1.2.0 (wie auch heute in `src/anchor-audit.mjs`) bleibt die optische Prüfung streng passiv (`usedToCorrectAnchor: false`) und verändert den `XRAnchor` nicht, während `createTagInLTracker` (ab v1.6.0) bei bewegten Tags am A4-Rig eine begrenzte gedämpfte Driftkorrektur (`createDampedAnchorCorrection`) anwendet. Alle Codebelege unten beziehen sich auf den archivierten **v1.2.0**-Stand `591ecff`. [Solver-Ergebnis][solver] · [Optische Ankerprüfung][audit] · [Quellstand][revision]
 
-[capture]: https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/591ecff5c23375c217cf0922b9ea1834f86c40ed/src/camera.mjs#L94-L254
-[worker]: https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/591ecff5c23375c217cf0922b9ea1834f86c40ed/src/detector-worker.js#L93-L171
-[rig]: https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/591ecff5c23375c217cf0922b9ea1834f86c40ed/src/rig.mjs#L292-L438
-[diversity]: https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/591ecff5c23375c217cf0922b9ea1834f86c40ed/src/solver.mjs#L172-L191
-[solver]: https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/591ecff5c23375c217cf0922b9ea1834f86c40ed/src/solver.mjs#L257-L306
-[time]: https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/591ecff5c23375c217cf0922b9ea1834f86c40ed/src/profile.mjs#L68-L118
-[chain]: https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/591ecff5c23375c217cf0922b9ea1834f86c40ed/examples/minimal.mjs#L288-L327
-[profile]: https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/591ecff5c23375c217cf0922b9ea1834f86c40ed/src/profile.mjs#L121-L134
-[verify]: https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/591ecff5c23375c217cf0922b9ea1834f86c40ed/src/assistant.mjs#L25-L33
-[anchor-state]: https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/591ecff5c23375c217cf0922b9ea1834f86c40ed/src/anchor.mjs#L119-L139
-[collector]: https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/591ecff5c23375c217cf0922b9ea1834f86c40ed/src/anchor.mjs#L3-L108
-[anchor-update]: https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/591ecff5c23375c217cf0922b9ea1834f86c40ed/src/anchor.mjs#L166-L209
-[scan-start]: https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/591ecff5c23375c217cf0922b9ea1834f86c40ed/examples/quest.mjs#L6398-L6417
-[measure]: https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/591ecff5c23375c217cf0922b9ea1834f86c40ed/examples/quest.mjs#L6527-L6551
-[predictor]: https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/591ecff5c23375c217cf0922b9ea1834f86c40ed/src/tag-predictor.mjs#L27-L123
-[display]: https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/591ecff5c23375c217cf0922b9ea1834f86c40ed/examples/quest.mjs#L4717-L4835
-[focus]: https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/591ecff5c23375c217cf0922b9ea1834f86c40ed/examples/quest.mjs#L6673-L6752
-[projection]: https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/591ecff5c23375c217cf0922b9ea1834f86c40ed/src/detector.mjs#L113-L170
-[fallback]: https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/591ecff5c23375c217cf0922b9ea1834f86c40ed/src/detector.mjs#L613-L644
-[schedule]: https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/591ecff5c23375c217cf0922b9ea1834f86c40ed/examples/quest.mjs#L6734-L6810
-[counter]: https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/591ecff5c23375c217cf0922b9ea1834f86c40ed/examples/quest.mjs#L6834-L6847
-[focus-worker]: https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/591ecff5c23375c217cf0922b9ea1834f86c40ed/src/detector.mjs#L465-L543
-[bench]: https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/591ecff5c23375c217cf0922b9ea1834f86c40ed/docs/benchmarks.md#L5-L17
-[release-readme]: https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/591ecff5c23375c217cf0922b9ea1834f86c40ed/README.md#L27-L35
-[audit]: https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/591ecff5c23375c217cf0922b9ea1834f86c40ed/src/anchor-audit.mjs#L38-L68
-[revision]: https://github.com/PiMaV/Quest3-WebXR-AprilTag/tree/591ecff5c23375c217cf0922b9ea1834f86c40ed
+[capture]: https://github.com/PiMaV/WebXR-AprilTag/blob/591ecff5c23375c217cf0922b9ea1834f86c40ed/src/camera.mjs#L94-L254
+[worker]: https://github.com/PiMaV/WebXR-AprilTag/blob/591ecff5c23375c217cf0922b9ea1834f86c40ed/src/detector-worker.js#L93-L171
+[rig]: https://github.com/PiMaV/WebXR-AprilTag/blob/591ecff5c23375c217cf0922b9ea1834f86c40ed/src/rig.mjs#L292-L438
+[diversity]: https://github.com/PiMaV/WebXR-AprilTag/blob/591ecff5c23375c217cf0922b9ea1834f86c40ed/src/solver.mjs#L172-L191
+[solver]: https://github.com/PiMaV/WebXR-AprilTag/blob/591ecff5c23375c217cf0922b9ea1834f86c40ed/src/solver.mjs#L257-L306
+[time]: https://github.com/PiMaV/WebXR-AprilTag/blob/591ecff5c23375c217cf0922b9ea1834f86c40ed/src/profile.mjs#L68-L118
+[chain]: https://github.com/PiMaV/WebXR-AprilTag/blob/591ecff5c23375c217cf0922b9ea1834f86c40ed/examples/minimal.mjs#L288-L327
+[profile]: https://github.com/PiMaV/WebXR-AprilTag/blob/591ecff5c23375c217cf0922b9ea1834f86c40ed/src/profile.mjs#L121-L134
+[verify]: https://github.com/PiMaV/WebXR-AprilTag/blob/591ecff5c23375c217cf0922b9ea1834f86c40ed/src/assistant.mjs#L25-L33
+[anchor-state]: https://github.com/PiMaV/WebXR-AprilTag/blob/591ecff5c23375c217cf0922b9ea1834f86c40ed/src/anchor.mjs#L119-L139
+[collector]: https://github.com/PiMaV/WebXR-AprilTag/blob/591ecff5c23375c217cf0922b9ea1834f86c40ed/src/anchor.mjs#L3-L108
+[anchor-update]: https://github.com/PiMaV/WebXR-AprilTag/blob/591ecff5c23375c217cf0922b9ea1834f86c40ed/src/anchor.mjs#L166-L209
+[scan-start]: https://github.com/PiMaV/WebXR-AprilTag/blob/591ecff5c23375c217cf0922b9ea1834f86c40ed/examples/quest.mjs#L6398-L6417
+[measure]: https://github.com/PiMaV/WebXR-AprilTag/blob/591ecff5c23375c217cf0922b9ea1834f86c40ed/examples/quest.mjs#L6527-L6551
+[predictor]: https://github.com/PiMaV/WebXR-AprilTag/blob/591ecff5c23375c217cf0922b9ea1834f86c40ed/src/tag-predictor.mjs#L27-L123
+[display]: https://github.com/PiMaV/WebXR-AprilTag/blob/591ecff5c23375c217cf0922b9ea1834f86c40ed/examples/quest.mjs#L4717-L4835
+[focus]: https://github.com/PiMaV/WebXR-AprilTag/blob/591ecff5c23375c217cf0922b9ea1834f86c40ed/examples/quest.mjs#L6673-L6752
+[projection]: https://github.com/PiMaV/WebXR-AprilTag/blob/591ecff5c23375c217cf0922b9ea1834f86c40ed/src/detector.mjs#L113-L170
+[fallback]: https://github.com/PiMaV/WebXR-AprilTag/blob/591ecff5c23375c217cf0922b9ea1834f86c40ed/src/detector.mjs#L613-L644
+[schedule]: https://github.com/PiMaV/WebXR-AprilTag/blob/591ecff5c23375c217cf0922b9ea1834f86c40ed/examples/quest.mjs#L6734-L6810
+[counter]: https://github.com/PiMaV/WebXR-AprilTag/blob/591ecff5c23375c217cf0922b9ea1834f86c40ed/examples/quest.mjs#L6834-L6847
+[focus-worker]: https://github.com/PiMaV/WebXR-AprilTag/blob/591ecff5c23375c217cf0922b9ea1834f86c40ed/src/detector.mjs#L465-L543
+[bench]: https://github.com/PiMaV/WebXR-AprilTag/blob/591ecff5c23375c217cf0922b9ea1834f86c40ed/docs/benchmarks.md#L5-L17
+[release-readme]: https://github.com/PiMaV/WebXR-AprilTag/blob/591ecff5c23375c217cf0922b9ea1834f86c40ed/README.md#L27-L35
+[audit]: https://github.com/PiMaV/WebXR-AprilTag/blob/591ecff5c23375c217cf0922b9ea1834f86c40ed/src/anchor-audit.mjs#L38-L68
+[revision]: https://github.com/PiMaV/WebXR-AprilTag/tree/591ecff5c23375c217cf0922b9ea1834f86c40ed

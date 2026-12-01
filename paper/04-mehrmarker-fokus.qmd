@@ -1,36 +1,39 @@
 ---
 lang: de
 title: "Wie mehrere Tags sich das Kamerabild teilen"
-subtitle: "Fachdiagramm 04 · Arbeitsfassung"
+subtitle: "Fachdiagramm 04 · Technisches Kurzpaper · @pimav/webxr-apriltag v2.0.3"
 ---
 
 [English](04-multi-tag-focus.html){hreflang=en lang=en} · **Deutsch** · [Kapitelübersicht](uebersicht.html)
 
-Eine Vollbildsuche kann einen unbekannten Tag im ganzen Bild finden. Ein Suchfenster (ROI) konzentriert Rechenzeit auf die erwartete Position eines bekannten Tags. Im schnellen SCAN-Betrieb wählt die Demo jetzt zwischen einem Vordergrundtag, zwei bis drei Vordergrundtags und einer breiten Suche. Maßgeblich ist die **optische Achse der Kamera**. Dafür wird kein Eye-Tracking benötigt.
+Eine Vollbildsuche kann einen unbekannten Tag überall im Bild finden. Ein Suchfenster (ROI) konzentriert Rechenzeit auf die erwarteten Positionen bekannter Tags. Seit `v2.0.2` ersetzen `createFocusScheduler` und `createScanPolicy` feste 3/5-Tag- und 4-ROI-Limits durch **Sichtkegel-Parität und räumliche Cluster-ROIs** auf Basis eines Pixel-Flächenbudgets.
 
-## Auswahl und Verbleib im Fokus
+## Kopfachsen-Sichtkegel und Gleichbehandlung im Kegel
 
-Für einen Punkt vor der Kamera mit Tiefe $z>0$ ist der Achswinkel $\theta=\operatorname{atan2}(\sqrt{x^2+y^2},z)$. Ein kürzlich beobachteter zentraler Kandidat tritt regulär innerhalb von 20° ein und kann bis 26° im Fokus bleiben. Die Eintrittsdistanz beträgt 1,85 m, im Fernmodus 2,50 m. Aufgezeichnete und handgekoppelte Tags haben Vorrang vor bewegten oder handnahen Kandidaten, dann folgen ruhende Tags. Mehr als drei aktive Vordergrundkandidaten lösen die breite Suche aus. Ein stabiler Fokusplatz überbrückt bis zu 1,8 s ohne optischen Treffer. Beim Verlassen des äußeren Kegels gilt regulär eine Haltefrist von 500 ms.
+Sichtfeld und Pixelzentren `(u, v)` werden in `projectTagGazeMetrics` in das physische Kamerabild (inklusive $k_1$) projiziert. Für Kandidaten im Sichtfeld misst `focusScheduler.plan` den Achswinkel $\theta=\operatorname{atan2}(\sqrt{v_x^2+v_y^2},v_z)$ und die Distanz jedoch symmetrisch um die **Kopfachse des Viewers (`worldFromViewer`)**, damit der seitliche Kameraversatz der Quest 3 (`~3,3 cm` rechts) die Auswahl nicht verzerrt. Eye-Tracking ist dafür nicht nötig.
 
-Für bewegte Tags schätzt die Demo die Position zur geplanten Bildzeit. Bei Handkopplung nutzt sie die Handhistorie zu dieser Zeit. Nach einem bzw. zwei Fehlversuchen wächst die halbe Fensterbreite um den Faktor 1,35 bzw. 1,75 auf höchstens 260 px. Ein größeres Fenster erleichtert die Wiedererfassung und vergrößert die zu durchsuchende Fläche.
+Kandidaten treten innerhalb von **`26°`** ein und bleiben bis **`32°`** im Kegel (`3°` Haftbonus für den Primärtag; `1,85 m` normal, `2,50 m` im Fernmodus). Aufgezeichnete und handgekoppelte Tags haben Vorrang vor bewegten, ausschwingenden oder handnahen Kandidaten, gefolgt von ruhenden Tags. Standardmäßig (`maxForegroundTags: null`) erhalten **alle Tags im Kegel gleiche Vordergrund-Parität**. Ein stabiler Fokusplatz überbrückt `1,8 s` ohne optischen Treffer (`700 ms` vor Stabilisierung nach `450 ms`); außerhalb des Kegels gilt eine Haltefrist von `500 ms`.
 
-## Rechenaufwand pro Bild
+Für bewegte Tags bildet `createScanPolicy` zunächst Einzelboxen (`halfPx` zwischen `90` und `260 px`, nach Fehlern mit `1,35` / `1,75` skaliert), die `projectPriorRois` und `detectFocusRois` zu gemeinsamen **Cluster-ROIs** verschmelzen (`clusterMergeGapPx: 48`, `clusterOverheadRatio: 1,35`, bis zu `16` Boxen). Erst wenn die gesamte ROI-Fläche **`58 %` des Kamerabilds** übersteigt (`maxTotalAreaFrac: 0.58`), schaltet der Planer auf `crowd-wide`.
 
-| Bedingung | Arbeit des Detektors |
+## Rechenaufwand pro Bild und Kleintag-Schutz
+
+| Bedingung | Arbeit des Detektors (`detectFocusRois` / `createScanPolicy`) |
 |---|---|
-| Aktiver Vordergrund | Schneller ROI-Pfad. Ausschnitte ab 24.000 px² starten mit Dezimierung 2 und Kantenverfeinerung. Kleinere Ausschnitte starten mit 1,5 ohne Verfeinerung. Nach Fehlschlägen folgt ein weiterer Versuch. |
-| Nur ruhende, fixierte Vordergrundtags | Präzisionspfad mit engen Ausschnitten zur Verfeinerung in voller Auflösung. |
-| Alle Fokusfenster verfehlen | Vollbildsuche im selben Frame, grobe Dezimierung 3. Drei aufeinanderfolgende **Teiltreffer mit fehlenden Ziel-IDs** lösen dagegen eine zusätzliche Suchrunde aus. |
-| Geplante Hintergrundsuche | Je nach Zustand 360, 550 oder 950 ms Abstand. Ab 0,25 m/s gilt das längste Intervall. Ansonsten spielen Modus und zuletzt beobachtete Detektorzeit mit einer Budgetschwelle von 22 ms eine Rolle. |
+| Aktiver Vordergrund, kleine Tags (`minTagEdgePx < 24 px`, Fläche $\le 260.000\,\text{px}^2$) | **Geschützte scharfe Cluster-ROI:** startet direkt mit **`decimate = 1, refineEdges = 1`** (`crispSmallTagBoxes`), damit `12–20 mm`-Tags auf `0,8–1,2 m` nicht durch Dezimierung verloren gehen; Fehlversuche wiederholen erweitert (`×1,35`, `decimate = 1, refineEdges = 0`). |
+| Aktiver Vordergrund, größere Tags | Schneller ROI-Pfad: Ausschnitte $\ge 24.000\,\text{px}^2$ starten mit `decimate = 2, refineEdges = 1` (erweiterte `×1,5`-Wiederholung mit `refineEdges = 0`); kleinere Ausschnitte starten mit `decimate = 1,5, refineEdges = 0`. |
+| Nur ruhende, fixierte Vordergrundtags | Präzisionspfad: `< 52.000 px²` (oder `< 24 px`) laufen direkt mit `decimate = 1, refineEdges = 1`; größere ROIs nutzen grobes `decimate = 2` + `1,5`-Unschärfe-Rettung + enge `decimate = 1`-Verfeinerung. |
+| Fehlende Ziel-ID oder alle ROIs ohne Treffer | Zweistufige Vollbildsuche im selben Frame (`focusFallbackDecimate = 3`). Drei aufeinanderfolgende Teiltreffer mit fehlenden IDs lösen eine zusätzliche Suchrunde aus. |
+| Geplante Hintergrundsuche | `360`, `550` oder `950 ms` Abstand (`950 ms` ab `0,25 m/s`; `550 ms` in `multi-focus` oder über `22 ms` Detektorbudget). |
 
-## Was „30 Hz“ hier bedeutet
+## Kameratakt, `captureProfile` und Quest-3-A/B-Messung
 
-Zuvor begrenzte die Demo die Fokusübergabe auf 28 Hz. Im schnellen SCAN-Modus liegt die **Obergrenze der Übergaben jetzt bei 60 Hz** für Fokusbilder und geplante Hintergrundsuchen. Für die breite Suche bei aktiver Bewegung gelten **30 Hz**. Doppelte Bilder und Übergaben bei belegtem Worker werden übersprungen. Bei Obergrenzen ab 25 Hz verhindert ein Toleranzfenster von 3 ms im Videocallback, dass kleine Zeitabweichungen unnötig Bilder kosten. Ein 30-Hz-Stream liefert etwa alle 33,3 ms ein neues Bild. Eine höhere Obergrenze kann diese Bilder durchlassen, die physische Kamerarate bleibt durch den Stream vorgegeben.
+`createReferenceCamera` fordert `frameRate: { ideal: 30 }` an und misst laufend `measuredCameraHz`, `measuredSubmitHz` und `measuredDetectHz`. In `createScanPolicy().settings({ captureProfile })` setzt `'balanced'` (Standard) `maxHz`-Obergrenzen von `60 / 30 / 12 / 5 Hz`, während `'max'` die Übergabebegrenzung aufhebt (`maxHz: 0`). Ein Toleranzfenster von `3 ms` ab `25 Hz` verhindert unnötiges Überspringen durch Timing-Jitter; doppelte Frames und belegte Worker werden übersprungen.
 
-**Performanceprüfung.** Bei vergleichbaren Quest-Läufen Kameracallbacks/s, verschiedene übergebene Bilder/s, frische optische Treffer/s je Tag, Median und P95 der Detektorzeit sowie Wiedererfassungszeit nach Verdeckung erfassen. Einen bewegten Tag, drei Tags und einen vierten aktiven Tag für den Wechsel zur breiten Suche vergleichen. Die früheren 89–90 FPS betreffen den Ankerbetrieb. Für diesen Stand liegen im Repository keine gepaarten Durchsatzmessungen am Headset vor.
+**Verifizierter Quest-3-Hardwaretest (`v2.0.2`, `examples/testing.html`):** Auf einer bewegten Platte mit **`7` benachbarten `20 mm`-Tags** bei konstantem `30 Hz`-Kamerastream brach die frühere `4`-ROI- / `5`-Tag-Logik auf **`~8 Hz`** ein, während die Cluster-ROI-Sichtkegel-Parität alle 7 Tags stabil mit **`24–25 Hz`** lieferte. Offline-WASM-Benchmarks (`1280×1080`) bestätigen `7/7` Treffer in `1` Cluster-ROI bei `1,6–1,8 ms` (`dec=2`) bzw. `3,1–3,5 ms` (`dec=1`) gegenüber `11,0–11,8 ms` im Vollbild-`twoStage`-Pfad.
 
 ## Implementierung
 
-v1.4.0 · 2026-11-27 · [src/focus-scheduler.mjs](https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/v1.4.0/src/focus-scheduler.mjs) · [src/camera.mjs](https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/v1.4.0/src/camera.mjs) · [src/detector.mjs](https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/v1.4.0/src/detector.mjs) · [examples/quest.mjs](https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/v1.4.0/examples/quest.mjs)
+v2.0.3 · 2026-12-01 · [src/focus-scheduler.mjs](https://github.com/PiMaV/WebXR-AprilTag/blob/v2.0.3/src/focus-scheduler.mjs) · [src/scan-policy.mjs](https://github.com/PiMaV/WebXR-AprilTag/blob/v2.0.3/src/scan-policy.mjs) · [src/camera.mjs](https://github.com/PiMaV/WebXR-AprilTag/blob/v2.0.3/src/camera.mjs) · [src/detector.mjs](https://github.com/PiMaV/WebXR-AprilTag/blob/v2.0.3/src/detector.mjs) · [examples/testing.mjs](https://github.com/PiMaV/WebXR-AprilTag/blob/v2.0.3/examples/testing.mjs)
 
-Prüflauf im Repository · `node --test tests/focus-scheduler.test.mjs tests/camera.test.mjs tests/wasm-smoke.test.mjs`
+Prüflauf im Repository · `node --test tests/focus-scheduler.test.mjs tests/scan-policy.test.mjs tests/camera.test.mjs tests/wasm-smoke.test.mjs`

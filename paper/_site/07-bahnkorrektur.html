@@ -2390,6 +2390,7 @@ font-size: .92rem; font-weight: 600; }
    
   <ul class="collapse">
   <li><a href="#den-endpunktfehler-verteilen" id="toc-den-endpunktfehler-verteilen" class="nav-link active" data-scroll-target="#den-endpunktfehler-verteilen">Den Endpunktfehler verteilen</a></li>
+  <li><a href="#verdeckungslücken-und-überlappende-durchgänge" id="toc-verdeckungslücken-und-überlappende-durchgänge" class="nav-link" data-scroll-target="#verdeckungslücken-und-überlappende-durchgänge">Verdeckungslücken und überlappende Durchgänge</a></li>
   <li><a href="#implementierung" id="toc-implementierung" class="nav-link" data-scroll-target="#implementierung">Implementierung</a></li>
   </ul>
 </nav>
@@ -2402,7 +2403,7 @@ font-size: .92rem; font-weight: 600; }
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
 <h1 class="title">Eine aufgezeichnete Bahn mit optischen Beobachtungen korrigieren</h1>
-<p class="subtitle lead">Fachdiagramm 07 · Arbeitsfassung</p>
+<p class="subtitle lead">Fachdiagramm 07 · Anwendungsschicht (WebXR-Spatial-Toolbox · q3.mess.engineering)</p>
 </div>
 
 
@@ -2420,19 +2421,28 @@ font-size: .92rem; font-weight: 600; }
 
 
 <p><a href="07-trajectory-correction.html" hreflang="en" lang="en">English</a> · <strong>Deutsch</strong> · <a href="uebersicht.html">Kapitelübersicht</a></p>
-<p>Zwischen optischen Beobachtungen kann das Handtracking mehrere Posen liefern. Während der Aufzeichnung gelangen sie zunächst in einen vorläufigen Puffer. Eine gültige optische Beobachtung bestätigt die Punkte bis zu ihrem Zeitstempel. Bei einer Schutzfreigabe oder einem Timeout werden ausstehende Punkte verworfen. Anzeigebahn und optisch bestätigte Bahn können daher unterschiedlich dicht abgetastet sein.</p>
+<blockquote class="blockquote">
+<p><strong>Modulgrenze (ab v2.0.0):</strong> Bahnaufzeichnung, Verdeckungslücken-Segmentierung, Glättung und Durchgangsanalyse (<code>src/path-smoother.mjs</code>) liegen in der Anwendung <a href="https://github.com/PiMaV/WebXR-Spatial-Toolbox"><strong>WebXR-Spatial-Toolbox</strong></a> (<a href="https://q3.mess.engineering/">q3.mess.engineering</a>, Verhaltensbasis <code>11064e1</code>) und verarbeiten die Posen aus <code>@pimav/webxr-apriltag</code>.</p>
+</blockquote>
+<p>Zwischen optischen Beobachtungen kann das Handtracking mehrere Posen liefern. Während der Aufzeichnung gelangen sie zunächst in einen vorläufigen Puffer (<code>PendingTrail</code>). Eine gültige optische Beobachtung bestätigt die Punkte bis zu ihrem Zeitstempel. Bei einer Schutzfreigabe oder einem Timeout werden ausstehende Punkte verworfen. Anzeigebahn und optisch bestätigte Bahn können daher unterschiedlich dicht abgetastet sein.</p>
 <section id="den-endpunktfehler-verteilen" class="level2">
 <h2 class="anchored" data-anchor-id="den-endpunktfehler-verteilen">Den Endpunktfehler verteilen</h2>
-<p>Für <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math> bestätigte Punkte sei <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>e</mi><mo>=</mo><msub><mi>p</mi><mrow><mi mathvariant="normal">o</mi><mi mathvariant="normal">p</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">c</mi><mi mathvariant="normal">h</mi></mrow></msub><mo>−</mo><msub><mi>p</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">e=p_{\mathrm{optisch}}-p_n</annotation></semantics></math> die Abweichung am Segmentende. Der Vektor wird bei gleicher Richtung auf höchstens 35 mm Länge begrenzt. Mit diesem Vektor <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>e</mi><mo accent="true">‾</mo></mover><annotation encoding="application/x-tex">\bar e</annotation></semantics></math> gilt für <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi><mo>=</mo><mn>1</mn><mo>,</mo><mi>…</mi><mo>,</mo><mi>n</mi></mrow><annotation encoding="application/x-tex">i=1,\dots,n</annotation></semantics></math></p>
+<p>Für <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math> bestätigte Punkte sei <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>e</mi><mo>=</mo><msub><mi>p</mi><mrow><mi mathvariant="normal">o</mi><mi mathvariant="normal">p</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">c</mi><mi mathvariant="normal">h</mi></mrow></msub><mo>−</mo><msub><mi>p</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">e=p_{\mathrm{optisch}}-p_n</annotation></semantics></math> die Abweichung am Segmentende. <code>fuseCommittedTrailSegment</code> begrenzt den Vektor bei gleicher Richtung auf höchstens <code>35 mm</code> Länge. Mit diesem Vektor <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>e</mi><mo accent="true">‾</mo></mover><annotation encoding="application/x-tex">\bar e</annotation></semantics></math> gilt für <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi><mo>=</mo><mn>1</mn><mo>,</mo><mi>…</mi><mo>,</mo><mi>n</mi></mrow><annotation encoding="application/x-tex">i=1,\dots,n</annotation></semantics></math></p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>p</mi><mi>i</mi><mo>′</mo></msubsup><mo>=</mo><msub><mi>p</mi><mi>i</mi></msub><mo>+</mo><mn>0.45</mn><mspace width="0.167em"></mspace><mfrac><mi>i</mi><mi>n</mi></mfrac><mover><mi>e</mi><mo accent="true">‾</mo></mover><mi>.</mi></mrow><annotation encoding="application/x-tex">p&#39;_i=p_i+0.45\,\frac{i}{n}\bar e.</annotation></semantics></math></p>
 <p>Bei fünf Punkten und 20 mm Endpunktabweichung entlang einer Achse verschiebt sich der erste Punkt um 1,8 mm, der letzte um 9 mm. Die größte mögliche Endpunktkorrektur pro Durchlauf beträgt 15,75 mm. Ein Teil der Abweichung bleibt bestehen, um sprunghafte Übergänge zu begrenzen. Dieser Schritt ändert ausschließlich die Translation.</p>
-<p>Für die Anzeige glättet ein kurzer Binomialfilter die jüngsten inneren Bahnpunkte. Der letzte Endpunkt bleibt fest. Die Demo begrenzt die Abweichung von der Rohlinie auf 12 mm. Das Tracking-Update verändert die Übergabe zwischen Hand und Prädiktor. Die Fusionsgewichte gelten im untersuchten Stand weiter.</p>
-<p><strong>Prüfung.</strong> Ein bestätigtes Segment vor der Anzeigeglättung mit den gepufferten Eingabeposen vergleichen. Korrekturrichtung, Erhalt der Orientierungen und die zeitliche Grenze an der bestätigenden optischen Aufnahme prüfen.</p>
+<p>Für die Anzeige glättet ein kurzer Binomialfilter (<code>smoothLineTail</code>) die jüngsten inneren Bahnpunkte, hält den letzten Endpunkt fest und begrenzt die Abweichung von der Rohlinie in der Toolbox auf <code>12 mm</code>.</p>
+</section>
+<section id="verdeckungslücken-und-überlappende-durchgänge" class="level2">
+<h2 class="anchored" data-anchor-id="verdeckungslücken-und-überlappende-durchgänge">Verdeckungslücken und überlappende Durchgänge</h2>
+<ul>
+<li><strong>Lückensegmentierung („Hand-Cover = Pen Lift“):</strong> Reißt die Sichtbarkeit ab oder wird die Aufnahme unterbrochen, trennt <code>shouldStartNewTrailSegment</code> (<code>TRAIL_GAP_DEFAULTS</code>: <code>&gt;= 550 ms</code> und <code>&gt;= 30 mm</code> Versatz oder <code>&gt;= 160 mm</code> Sprung über <code>&gt;= 320 ms</code>) die Linie sauber auf, statt unbeobachtete Bewegung gerade zu verbinden; die Lücke wird als <code>0,9 mm</code> dünne graue Transferbrücke mit Endkappen dargestellt.</li>
+<li><strong>Umkehr- und Durchgangsanalyse:</strong> Bei überlappenden Hin- und Herbewegungen (etwa beim Öffnen und Schließen einer Tür) erkennen <code>analyzeTrailSegmentPasses</code> und <code>pickPreferredMeasureCandidate</code> 180°-Richtungswechsel, sodass <code>MEASURE</code>-Auswahl und Pinning auf dem aktiven Durchgang bleiben (<code>PASS x/y</code>) und durchlaufübergreifende Strecken mit <code>↩︎ PATH</code> markieren.</li>
+</ul>
+<p><strong>Prüfung.</strong> Ein bestätigtes Segment vor der Anzeigeglättung mit den gepufferten Eingabeposen vergleichen. Korrekturrichtung, Erhalt der Orientierungen, saubere Trennung über Verdeckungslücken und die zeitliche Grenze an der bestätigenden optischen Aufnahme prüfen.</p>
 </section>
 <section id="implementierung" class="level2">
 <h2 class="anchored" data-anchor-id="implementierung">Implementierung</h2>
-<p>v1.4.0 · 2026-11-27 · <a href="https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/v1.4.0/src/path-smoother.mjs">src/path-smoother.mjs</a> · <a href="https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/v1.4.0/src/hand-coupling.mjs">src/hand-coupling.mjs</a> · <a href="https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/v1.4.0/examples/quest.mjs">examples/quest.mjs</a></p>
-<p>Prüflauf im Repository · <code>node --test tests/path-smoother.test.mjs tests/hand-coupling.test.mjs</code></p>
+<p>Anwendungsschicht in <a href="https://github.com/PiMaV/WebXR-Spatial-Toolbox">WebXR-Spatial-Toolbox</a> (<code>src/path-smoother.mjs</code>, <code>src/render-batch.mjs</code>, <code>examples/quest.mjs</code>; Basis v1.9.0 <a href="https://github.com/PiMaV/WebXR-AprilTag/tree/11064e1"><code>11064e1</code></a>). Die Tests zu <code>path-smoother</code> laufen in <code>WebXR-Spatial-Toolbox</code>.</p>
 </section>
 
 </main>

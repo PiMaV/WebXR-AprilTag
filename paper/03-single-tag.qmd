@@ -1,27 +1,33 @@
 ---
 lang: en
 title: "From four corners to a moving tag pose"
-subtitle: "Diagram 03 · Working draft"
+subtitle: "Diagram 03 · Technical paper · @pimav/webxr-apriltag v2.0.3"
 ---
 
 **English** · [Deutsch](03-einzelmarker.html){hreflang=de lang=de} · [Paper overview](overview.html)
 
-A square of known edge length supplies four metric points $P_j$. Given camera intrinsics $K$ and measured image corners $u_j$, the planar pose fit seeks a camera-relative rotation and translation that minimise the corner residual. The per-corner error is
+A square of known edge length supplies four metric points $P_j$ (`requiredTagEdgeMm` for M.E.S.S. classes `100–499`, or explicit `edgeMm` / `getTagEdgeMm` overrides in `solveSingleTagPose`). Given camera intrinsics $K$ (including optional radial distortion $k_1$ via `undistortPoint` and forward distortion in $\pi_K$) and measured image corners $u_j$, the analytic-Jacobian planar pose fit seeks a camera-relative rotation and translation that minimise the corner residual:
 
 $$e_{\mathrm{RMS}}=\sqrt{\frac{1}{4}\sum_{j=1}^4\|\pi_K(RP_j+t)-u_j\|^2}.$$
 
-For a nearly frontal tag, apparent edge length is approximately $f s/z$ for focal length $f$, physical edge $s$ and depth $z$. A distant tag therefore gives fewer pixels to constrain its depth. The implementation checks corner geometry, viewing angle, depth and reprojection before accepting a pose.
+For a nearly frontal tag, apparent edge length is approximately $f s/z$ for focal length $f$, physical edge $s$ and depth $z$. A distant tag therefore gives fewer pixels to constrain its depth. `resolveUnassignedTagPose` and `unassignedRejectReason` enforce corner geometry, viewing angle (`minCosView`), depth (`maxDepthM`) and edge-scaled reprojection (`scaleRmsFactor`) before accepting a pose.
 
 ## Which camera pose belongs to the image?
 
-The normal path composes the anchor-relative camera pose at the corrected capture time with the measured tag pose. When all three reference tags also give a joint rigid pose in that image, an optical estimate of the camera relative to the L can bridge the measurement. It must agree with the XR estimate within 4 cm and 3.5°, with at most 1 px RMS on the reference.
+`resolveCameraInL` in `src/motion-guard.mjs` supports three localization sources in priority order:
 
-## Tracking change on 27 November
+1. **Joint optical perimeter bridge (`optical-perimeter`):** When converged `z = 0` `perimeterLandmarks` are supplied, `solveLandmarkConsensus` combines visible fixed L-tags and perimeter markers ($\ge 3$ tags, 2D minor span $\ge 8\,\text{cm}$, Leave-One-Out / triplet outlier rejection at `1.6 px`, combined RMS $\le 1.4\,\text{px}$).
+2. **Same-frame L-angle bridge (`optical-l`):** When all three fixed L-tags (`rigKey === 'a4'`) yield a `joint-rigid-tags` fit at $\le 1.0\,\text{px}$ RMS. Both optical bridges must agree with the raw XR anchor estimate within `4 cm` and `3.5°`.
+3. **Anchored XR history (`xr-history`):** Composes the time-aligned anchor-relative camera pose at $t_{\mathrm{image}}+\Delta t$. On A4 rigs, `createTagInLTracker` feeds valid optical bridge observations into `createDampedAnchorCorrection` (bounded to `35 mm / 2.5°`, $\tau = 0.40\,\text{s}$, rate-limited to `15 mm/s` and `2°/s`) so XR fallback stays aligned without visual snaps.
 
-The static XR head-speed gate starts reducing confidence at 10°/s and reaches its upper angular limit at 32°/s. The carried-object path now uses **40/108°/s** for XR and **46/125°/s** with the optical bridge, previously 28/95 and 36/110. Linear speed still contributes separately. At 35°/s and negligible translation, the static path is already beyond its limit while the carried XR path is below its angular transition. This change lets plausible moving-object observations survive faster head turns. A hardware check should count accepted observations alongside position jumps at matched head speeds.
+## Head-motion gates and jump guard
+
+`evaluateMotionGate` scales pose confidence from head angular and linear speeds (`viewerVelocityAt`) and withholds updates when frozen (`validity: 'withheld'`). While raw `MOTION_GATE_DEFAULTS` start fading at `10/32°/s`, `createTagInLTracker` configures `QUEST_SCAN_STATIC_LIMITS` at **`15/48°/s`** XR (`18/50°/s` optical, `0.14/0.48 m/s` XR linear) for static tags, and **`CARRIED_MOTION_GATE_DEFAULTS`** at **`40/108°/s`** XR (`46/125°/s` optical, `0.55/1.50 m/s` XR linear) for carried or active foreground tags.
+
+For a `50°/s` pure head rotation with negligible translation, the static XR gate (`48°/s`) is already frozen while the carried XR path (`40/108°/s`) remains active. On active handheld trajectories, `evaluateCarriedJumpGuard` additionally suppresses single-frame PnP spikes and 180° IPPE mirror flips (`dt < 650 ms`, `< 22 mm`, `> 18°`) until confirmed by a second consistent frame.
 
 ## Implementation
 
-v1.4.0 · 2026-11-27 · [src/rig.mjs](https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/v1.4.0/src/rig.mjs) · [src/motion-guard.mjs](https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/v1.4.0/src/motion-guard.mjs) · [examples/quest.mjs](https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/v1.4.0/examples/quest.mjs)
+v2.0.3 · 2026-12-01 · [src/rig.mjs](https://github.com/PiMaV/WebXR-AprilTag/blob/v2.0.3/src/rig.mjs) · [src/motion-guard.mjs](https://github.com/PiMaV/WebXR-AprilTag/blob/v2.0.3/src/motion-guard.mjs) · [src/tag-in-l.mjs](https://github.com/PiMaV/WebXR-AprilTag/blob/v2.0.3/src/tag-in-l.mjs)
 
-Run from the repository root · `node --test tests/rig-runtime.test.mjs tests/motion-guard.test.mjs`
+Run from the repository root · `node --test tests/rig-runtime.test.mjs tests/motion-guard.test.mjs tests/pose-replay.test.mjs`

@@ -1,33 +1,39 @@
 ---
 lang: en
 title: "When a missing perimeter marker should change the boundary"
-subtitle: "Diagram 08 · Working draft"
+subtitle: "Diagram 08 · Application layer (WebXR-Spatial-Toolbox) → optical landmarks in @pimav/webxr-apriltag v2.0.3"
 ---
 
 **English** · [Deutsch](08-tischkontur.html){hreflang=de lang=de} · [Paper overview](overview.html)
 
-A confirmed tag 353 enables the perimeter defined by the L-shaped target and markers 353–359. A marker position $p$ observed from camera centre $c$ can be projected onto the tabletop $z=0$ along its viewing ray:
+> **Module boundary (since v2.0.0):** The perimeter state machine, elastic membrane visual, and multi-view `z = 0` triangulation (`src/perimeter-fence.mjs`) live in [**WebXR-Spatial-Toolbox**](https://github.com/PiMaV/WebXR-Spatial-Toolbox) ([q3.mess.engineering](https://q3.mess.engineering/), baseline `11064e1`). Converged `{ id, points }` landmarks feed directly into **`@pimav/webxr-apriltag`** (`createTagInLTracker` / `resolveCameraInL` `optical-perimeter`, see [Diagram 03](03-single-tag.html)).
+
+A confirmed tag `353` enables the perimeter defined by the L-shaped target and markers `353–359`. A marker position $p$ observed from camera centre $c$ can be projected onto the tabletop $z=0$ along its viewing ray:
 
 $$q=c+\lambda(p-c),\qquad\lambda=\frac{c_z}{c_z-p_z}.$$
 
-The implementation bounds the height, ray slope and horizontal correction. If projection is unreliable it uses $(p_x,p_y,0)$. Known marker order determines the polygon edges. Position and yaw updates are smoothed. A jump above 15 cm within 500 ms requires a confirming observation within 6 cm of the proposed new position.
+The implementation bounds height, ray slope and horizontal correction; if projection is unreliable it falls back to $(p_x,p_y,0)$. Known marker order determines the clockwise polygon edges (`350 → 352 → 358 → 353 → 357 → 354 → 359 → 355 → 356 → 351 → 350`). Position and yaw updates are smoothed. A jump above `15 cm` within `500 ms` requires a confirming observation within `6 cm` of the proposed new position.
 
-**When the boundary alert changes.** The demo projects the moving tag centre into the table’s XY plane. It computes the shortest distance to a polygon edge, with positive sign outside and negative sign inside. The alert turns on above 8 mm outside and clears at 2 mm or less. At 5 mm outside, it therefore keeps its previous state. The 20 cm fence height affects the drawing only.
+**Boundary alert and elastic breach:** The toolbox computes the signed XY distance from the moving tag to the polygon (positive outside, negative inside). The outside alert and elastic force-field membrane breach (`locatePerimeterCrossing`) trigger above `+8 mm` outside and clear at `+2 mm` or less (`PERIMETER_OUTSIDE_HYSTERESIS_M`). At `5 mm` outside, the alert keeps its previous state. The `20 cm` fence height affects the drawing only.
+
+## Multi-view `z = 0` landmark convergence
+
+Markers `353–359` can also be promoted into optical localization landmarks (`PERIMETER_LANDMARK_DEFAULTS`): after at least `6` diverse keyframes (`>= 4 cm` / `>= 4°` spacing), `>= 12 cm` camera baseline, `>= 8°` parallax and `>= 1 s` span with `<= 8 mm` / `3°` spread, `triangulateTagOnZ0` supplies metric `z = 0` corner coordinates `{ id, points }` to `@pimav/webxr-apriltag`'s `resolveCameraInL` (`optical-perimeter`), which runs RANSAC outlier rejection (`solveLandmarkConsensus`) so bumped markers are automatically isolated.
 
 ## Was the missing marker actually observable?
 
-A full-frame search can miss an oblique tag after the image is decimated. The revised check estimates the **short projected edge in detector pixels**
+A full-frame search can miss an oblique tag after the image is decimated. The pruning check estimates the **short projected edge in detector pixels**:
 
 $$b_{\mathrm{minor}}\approx\frac{s\min(f_x,f_y)}{z}\frac{\cos\phi}{d},$$
 
-where $s$ is the physical tag edge, $z$ is optical depth, $\phi$ is the angle from the table normal to the viewing direction, and $d$ is the decimation factor. At $s=20$ mm, $f=880$ px, $z=0.8$ m, $\cos\phi=0.7$ and $d=2$, the expected edge is 7.7 px. The local threshold is 7 px, so this view clears the size check. At decimation 3 the estimate drops to 5.1 px. For a projected centre at least 12 px inside a prior ROI, the visibility model uses $d=1$ to account for the refinement pass.
+where $s$ is the physical tag edge, $z$ is optical depth, $\phi$ is the angle from the table normal to the viewing direction, and $d$ is the decimation factor. At $s=20$ mm, $f=880$ px, $z=0.8$ m, $\cos\phi=0.7$ and $d=2$, the expected edge is `7.7 px`, clearing the `7 px` threshold; at $d=3$ it drops to `5.1 px`. For a projected centre at least `12 px` inside a prior ROI, the visibility model uses $d=1$ to account for the refinement pass.
 
-The visibility check also requires a suitable camera distance and angle, an image-border margin and an additional projected 4 cm dead zone. The border reserve on each axis is the larger of 64 px and 8% of the respective image dimension, plus the projected dead zone. Fresh wide observations and full-frame fallbacks can provide evidence when confidence reaches 0.55. Frames with decimation above 2 and no prior ROIs are excluded. Successful ROI-only searches and frozen frames are skipped. Hand occlusion or failed visibility checks reset the affected marker’s miss history. Pruning needs **at least eight eligible misses and at least 2.5 s** since the first counted miss. A brief glance away therefore has different consequences from observing an empty, clearly visible marker location.
+The visibility check also requires a suitable camera distance and angle, an image-border margin (`max(64 px, 8%)` per axis) and a projected `4 cm` dead zone. Fresh wide observations and full-frame fallbacks contribute when confidence reaches `0.55`, skipping frames with `decimate > 2` (without prior ROIs), successful ROI-only searches and frozen frames. Hand occlusion or failed visibility resets the marker's miss history. Pruning requires **at least 8 eligible misses over at least `2.5 s`**.
 
-**Check.** With the same recorded poses, vary decimation and simulate hand occlusion. An absent tag should leave the polygon only after both miss thresholds are met under observable conditions.
+**Check.** Vary decimation and simulate hand occlusion on recorded poses so absent tags prune only under clear visibility, and test `optical-perimeter` consensus against bumped outlier markers in `resolveCameraInL`.
 
 ## Implementation
 
-v1.4.0 · 2026-11-27 · [src/perimeter-fence.mjs](https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/v1.4.0/src/perimeter-fence.mjs) · [examples/quest.mjs](https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/v1.4.0/examples/quest.mjs)
+Application layer in [WebXR-Spatial-Toolbox](https://github.com/PiMaV/WebXR-Spatial-Toolbox) (`src/perimeter-fence.mjs`, `examples/quest.mjs`; baseline [`11064e1`](https://github.com/PiMaV/WebXR-AprilTag/tree/11064e1)) · Library `optical-perimeter` bridge in `@pimav/webxr-apriltag` v2.0.3: [src/motion-guard.mjs](https://github.com/PiMaV/WebXR-AprilTag/blob/v2.0.3/src/motion-guard.mjs)
 
-Run from the repository root · `node --test tests/perimeter-fence.test.mjs`
+Verify the library's `optical-perimeter` consensus from this repository root · `node --test tests/motion-guard.test.mjs` (run perimeter state-machine & pruning tests in `WebXR-Spatial-Toolbox`).

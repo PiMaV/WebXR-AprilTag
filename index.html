@@ -53,11 +53,45 @@
     .links { margin-top: 14px; font-size: 13px; color: #94a3b8; display: flex; flex-wrap: wrap; gap: 10px 16px; }
     .links a { color: #38bdf8; text-decoration: none; }
     .links a:hover { text-decoration: underline; }
+    .demo-callout {
+      margin: 0 0 18px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(14, 165, 233, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.42);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+      font-size: 13px;
+      color: #dbeafe;
+    }
+    .demo-callout strong { color: #f8fafc; display: block; font-size: 14px; margin-bottom: 2px; }
+    .demo-callout a {
+      display: inline-block;
+      padding: 7px 12px;
+      border-radius: 9px;
+      background: #0ea5e9;
+      color: #04131c;
+      font-weight: 700;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .demo-callout a:hover { background: #38bdf8; }
     #canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: -1; }
   </style>
 </head>
 <body>
   <main>
+    <aside class="demo-callout" aria-label="End-user Quest 3 live demo">
+      <div>
+        <strong>Looking for the full interactive Quest 3 AR app?</strong>
+        This page is the developer library &amp; minimal testing sandbox.
+      </div>
+      <a href="https://q3.mess.engineering/" rel="noopener">Open q3.mess.engineering ↗</a>
+    </aside>
+
     <h1>Minimal WebXR + AprilTag Starter</h1>
     <p>Registers the 3-tag L-angle, then tracks one more tag. Position and orientation are the metric pose in the L frame from the AprilTag library.</p>
 

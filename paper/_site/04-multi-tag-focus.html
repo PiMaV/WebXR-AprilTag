@@ -2389,9 +2389,9 @@ font-size: .92rem; font-weight: 600; }
     <h2 id="toc-title">Table of contents</h2>
    
   <ul class="collapse">
-  <li><a href="#selecting-and-keeping-a-tag" id="toc-selecting-and-keeping-a-tag" class="nav-link active" data-scroll-target="#selecting-and-keeping-a-tag">Selecting and keeping a tag</a></li>
-  <li><a href="#work-per-frame" id="toc-work-per-frame" class="nav-link" data-scroll-target="#work-per-frame">Work per frame</a></li>
-  <li><a href="#what-30-hz-means-here" id="toc-what-30-hz-means-here" class="nav-link" data-scroll-target="#what-30-hz-means-here">What “30 Hz” means here</a></li>
+  <li><a href="#viewer-axis-gaze-cone-and-equal-in-cone-parity" id="toc-viewer-axis-gaze-cone-and-equal-in-cone-parity" class="nav-link active" data-scroll-target="#viewer-axis-gaze-cone-and-equal-in-cone-parity">Viewer-axis gaze cone and equal in-cone parity</a></li>
+  <li><a href="#work-per-frame-and-small-tag-protection" id="toc-work-per-frame-and-small-tag-protection" class="nav-link" data-scroll-target="#work-per-frame-and-small-tag-protection">Work per frame and small-tag protection</a></li>
+  <li><a href="#camera-cadence-captureprofile-and-quest-3-ab-measurements" id="toc-camera-cadence-captureprofile-and-quest-3-ab-measurements" class="nav-link" data-scroll-target="#camera-cadence-captureprofile-and-quest-3-ab-measurements">Camera cadence, <code>captureProfile</code>, and Quest 3 A/B measurements</a></li>
   <li><a href="#implementation" id="toc-implementation" class="nav-link" data-scroll-target="#implementation">Implementation</a></li>
   </ul>
 </nav>
@@ -2404,7 +2404,7 @@ font-size: .92rem; font-weight: 600; }
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
 <h1 class="title">How multiple tags share the camera frame</h1>
-<p class="subtitle lead">Diagram 04 · Working draft</p>
+<p class="subtitle lead">Diagram 04 · Technical paper · <span class="citation" data-cites="pimav/webxr-apriltag">@pimav/webxr-apriltag</span> v2.0.3</p>
 </div>
 
 
@@ -2422,14 +2422,15 @@ font-size: .92rem; font-weight: 600; }
 
 
 <p><strong>English</strong> · <a href="04-mehrmarker-fokus.html" hreflang="de" lang="de">Deutsch</a> · <a href="overview.html">Paper overview</a></p>
-<p>A full-image search can discover an unknown tag anywhere. A region of interest (ROI) spends detector time near a known tag’s predicted position. The fast SCAN path now chooses between a single foreground tag, two or three foreground tags and a wide search. The decision uses the <strong>camera optical axis</strong>. Eye tracking is not required.</p>
-<section id="selecting-and-keeping-a-tag" class="level2">
-<h2 class="anchored" data-anchor-id="selecting-and-keeping-a-tag">Selecting and keeping a tag</h2>
-<p>In camera coordinates with forward depth <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>z</mi><mo>&gt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">z&gt;0</annotation></semantics></math>, angular eccentricity is <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>θ</mi><mo>=</mo><mrow><mi mathvariant="normal">atan2</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><msqrt><mrow><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><msup><mi>y</mi><mn>2</mn></msup></mrow></msqrt><mo>,</mo><mi>z</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\theta=\operatorname{atan2}(\sqrt{x^2+y^2},z)</annotation></semantics></math>. A recent central candidate normally enters within 20° and may remain out to 26°. The normal entry distance limit is 1.85 m, or 2.50 m in far mode. Recording and hand-coupled tags have priority over other motion and hand-proximity candidates, then resting tags. More than three active foreground candidates trigger wide search. A stable slot can survive 1.8 s without an optical hit. Leaving the exit cone normally starts a 500 ms grace period.</p>
-<p>For a moving tag the demo predicts its position for the planned image time. For a coupled tag it samples hand history at that time. After one or two misses the scheduler scales the window half-width by 1.35 or 1.75, capped at 260 px. Wider crops improve reacquisition at a cost in searched pixels.</p>
+<p>A full-image search can discover an unknown tag anywhere. A region of interest (ROI) spends detector time near known tags’ predicted positions. Since <code>v2.0.2</code>, <code>createFocusScheduler</code> and <code>createScanPolicy</code> replace fixed 3/5-tag and 4-ROI caps with <strong>gaze-cone parity and spatial Cluster-ROIs</strong> driven by pixel-area budgets.</p>
+<section id="viewer-axis-gaze-cone-and-equal-in-cone-parity" class="level2">
+<h2 class="anchored" data-anchor-id="viewer-axis-gaze-cone-and-equal-in-cone-parity">Viewer-axis gaze cone and equal in-cone parity</h2>
+<p>Frustum visibility and pixel centres <code>(u, v)</code> are projected into the physical camera frame (including radial <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>k</mi><mn>1</mn></msub><annotation encoding="application/x-tex">k_1</annotation></semantics></math>) via <code>projectTagGazeMetrics</code>. For candidates inside the frustum, angular eccentricity <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>θ</mi><mo>=</mo><mrow><mi mathvariant="normal">atan2</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><msqrt><mrow><msubsup><mi>v</mi><mi>x</mi><mn>2</mn></msubsup><mo>+</mo><msubsup><mi>v</mi><mi>y</mi><mn>2</mn></msubsup></mrow></msqrt><mo>,</mo><msub><mi>v</mi><mi>z</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\theta=\operatorname{atan2}(\sqrt{v_x^2+v_y^2},v_z)</annotation></semantics></math> and distance are measured symmetrically around the <strong>viewer’s head axis (<code>worldFromViewer</code>)</strong> rather than the laterally offset Quest 3 RGB camera (<code>~3.3 cm</code> right). Eye tracking is not required.</p>
+<p>Candidates enter within <strong><code>26°</code></strong> and stay inside out to <strong><code>32°</code></strong> (<code>3°</code> sticky bonus for the primary tag; <code>1.85 m</code> normal limit, <code>2.50 m</code> in far mode). Recording and hand-coupled tags rank ahead of moving, settling and hand-proximity tags, followed by resting tags. By default (<code>maxForegroundTags: null</code>), <strong>all in-cone tags receive equal foreground parity</strong>. A stable focus slot survives <code>1.8 s</code> without an optical hit (<code>700 ms</code> before <code>450 ms</code> stability promotion); leaving the exit cone starts a <code>500 ms</code> grace period.</p>
+<p>For moving tags, <code>createScanPolicy</code> projects the predicted pose into an individual crop (<code>halfPx</code> in <code>90–260 px</code>, scaled by <code>1.35</code> / <code>1.75</code> after misses), then merges co-located boxes in <code>projectPriorRois</code> and <code>detectFocusRois</code> into shared <strong>Cluster-ROIs</strong> (<code>clusterMergeGapPx: 48</code>, <code>clusterOverheadRatio: 1.35</code>, up to <code>16</code> boxes). Only when total merged ROI pixel area exceeds <strong><code>58%</code> of the frame</strong> (<code>maxTotalAreaFrac: 0.58</code>) does the scheduler fall back to <code>crowd-wide</code>.</p>
 </section>
-<section id="work-per-frame" class="level2">
-<h2 class="anchored" data-anchor-id="work-per-frame">Work per frame</h2>
+<section id="work-per-frame-and-small-tag-protection" class="level2">
+<h2 class="anchored" data-anchor-id="work-per-frame-and-small-tag-protection">Work per frame and small-tag protection</h2>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 50%">
@@ -2438,38 +2439,42 @@ font-size: .92rem; font-weight: 600; }
 <thead>
 <tr class="header">
 <th>Condition</th>
-<th>Detector work</th>
+<th>Detector work (<code>detectFocusRois</code> / <code>createScanPolicy</code>)</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td>Active foreground</td>
-<td>Speed-first ROI. A crop of at least 24,000 px² starts at decimation 2 with edge refinement. A smaller crop starts at 1.5 without refinement. Misses get a retry.</td>
+<td>Active foreground, small tags (<code>minTagEdgePx &lt; 24 px</code>, crop <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≤</mo><mn>260</mn><mo>,</mo><mn>000</mn><mspace width="0.167em"></mspace><msup><mtext mathvariant="normal">px</mtext><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">\le 260{,}000\,\text{px}^2</annotation></semantics></math>)</td>
+<td><strong>Protected crisp Cluster-ROI:</strong> runs directly at <strong><code>decimate = 1, refineEdges = 1</code></strong> (<code>crispSmallTagBoxes</code>) so small <code>12–20 mm</code> tags at <code>0.8–1.2 m</code> do not blur under decimation; misses retry expanded (<code>×1.35</code>, <code>decimate = 1, refineEdges = 0</code>).</td>
 </tr>
 <tr class="even">
-<td>Only resting, locked foreground</td>
-<td>Use the precision-oriented ROI path with tight full-resolution refinement.</td>
+<td>Active foreground, normal/large tags</td>
+<td>Speed-first ROI: crops <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≥</mo><mn>24</mn><mo>,</mo><mn>000</mn><mspace width="0.167em"></mspace><msup><mtext mathvariant="normal">px</mtext><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">\ge 24{,}000\,\text{px}^2</annotation></semantics></math> start at <code>decimate = 2, refineEdges = 1</code> (expanded <code>×1.5</code> retry with <code>refineEdges = 0</code>); smaller crops start at <code>decimate = 1.5, refineEdges = 0</code>.</td>
 </tr>
 <tr class="odd">
-<td>All focus crops miss</td>
-<td>Fall back to a full-image search in the same frame, coarse decimation 3. Three consecutive <strong>partial</strong> misses instead request a recovery sweep.</td>
+<td>Only resting, locked foreground</td>
+<td>Precision path: <code>&lt; 52{,}000\,\text{px}^2</code> (or <code>&lt; 24 px</code> small tags) run at <code>decimate = 1, refineEdges = 1</code>; larger ROIs run coarse <code>decimate = 2</code> + <code>1.5</code> blur rescue + tight <code>decimate = 1</code> corner refinement.</td>
 </tr>
 <tr class="even">
-<td>Scheduled background search</td>
-<td>Default intervals are 360, 550 or 950 ms. A fast tag at or above 0.25 m/s gets the longest interval. Mode and a recent detector-time budget of 22 ms affect the other choices.</td>
+<td>Missing requested ID or all ROIs miss</td>
+<td>Same-frame two-stage full-image fallback (<code>focusFallbackDecimate = 3</code>). Three consecutive partial misses force a full recovery sweep.</td>
+</tr>
+<tr class="odd">
+<td>Scheduled background sweep</td>
+<td><code>360</code>, <code>550</code> or <code>950 ms</code> intervals (<code>950 ms</code> at <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≥</mo><mn>0.25</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">m/s</mtext></mrow><annotation encoding="application/x-tex">\ge 0.25\,\text{m/s}</annotation></semantics></math>; <code>550 ms</code> in <code>multi-focus</code> or above the <code>22 ms</code> detector budget).</td>
 </tr>
 </tbody>
 </table>
 </section>
-<section id="what-30-hz-means-here" class="level2">
-<h2 class="anchored" data-anchor-id="what-30-hz-means-here">What “30 Hz” means here</h2>
-<p>The previous demo capped focused submissions at 28 Hz. The current fast SCAN loop sets a <strong>60 Hz submission ceiling</strong> on focus frames and scheduled sweeps, and <strong>30 Hz</strong> on moving wide search. The capture path skips duplicate frames and skips submissions while the worker is busy. A 3 ms callback tolerance at caps of 25 Hz or above reduces accidental frame skipping from timing jitter. A 30 Hz source supplies one distinct image about every 33.3 ms. A higher ceiling can admit those images but cannot create new camera samples.</p>
-<p><strong>Performance check.</strong> In matched Quest runs, record the camera callback rate, distinct submissions/s, fresh optical hits/s per tag, detector time (median and P95), and time to reacquire after occlusion. Compare one moving tag, three tags and a fourth active tag that triggers wide search. The repository’s earlier 89–90 FPS anchor measurement does not measure this path. No paired headset throughput measurements accompany this revision.</p>
+<section id="camera-cadence-captureprofile-and-quest-3-ab-measurements" class="level2">
+<h2 class="anchored" data-anchor-id="camera-cadence-captureprofile-and-quest-3-ab-measurements">Camera cadence, <code>captureProfile</code>, and Quest 3 A/B measurements</h2>
+<p><code>createReferenceCamera</code> requests <code>frameRate: { ideal: 30 }</code> and reports live <code>measuredCameraHz</code>, <code>measuredSubmitHz</code> and <code>measuredDetectHz</code>. In <code>createScanPolicy().settings({ captureProfile })</code>, <code>&#39;balanced&#39;</code> (default) sets <code>maxHz</code> ceilings of <code>60 / 30 / 12 / 5 Hz</code> (focus &amp; sweeps / active wide / idle wide / slow), while <code>&#39;max&#39;</code> sets <code>maxHz: 0</code> (uncapped submit). A <code>3 ms</code> callback tolerance at caps <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≥</mo><mn>25</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">Hz</mtext></mrow><annotation encoding="application/x-tex">\ge 25\,\text{Hz}</annotation></semantics></math> avoids jitter drops while duplicate frames and busy-worker overlaps are skipped.</p>
+<p><strong>Verified Quest 3 hardware benchmark (<code>v2.0.2</code>, <code>examples/testing.html</code>):</strong> On a moving/wobbling plate of <strong><code>7</code> co-located <code>20 mm</code> tags</strong> at a constant <code>30 Hz</code> camera stream, the legacy <code>4</code>-ROI / <code>5</code>-tag crowd-wide configuration stalled to <strong><code>~8 Hz</code></strong> per tag, whereas Cluster-ROI gaze-cone parity sustained <strong><code>24–25 Hz</code></strong> across all 7 tags. Offline Node WASM benchmarks (<code>1280×1080</code>) reproduce <code>7/7</code> recovery in <code>1</code> Cluster-ROI in <code>1.6–1.8 ms</code> (<code>dec=2</code>) or <code>3.1–3.5 ms</code> (<code>dec=1</code>) vs. <code>11.0–11.8 ms</code> full-frame <code>twoStage</code>.</p>
 </section>
 <section id="implementation" class="level2">
 <h2 class="anchored" data-anchor-id="implementation">Implementation</h2>
-<p>v1.4.0 · 2026-11-27 · <a href="https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/v1.4.0/src/focus-scheduler.mjs">src/focus-scheduler.mjs</a> · <a href="https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/v1.4.0/src/camera.mjs">src/camera.mjs</a> · <a href="https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/v1.4.0/src/detector.mjs">src/detector.mjs</a> · <a href="https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/v1.4.0/examples/quest.mjs">examples/quest.mjs</a></p>
-<p>Run from the repository root · <code>node --test tests/focus-scheduler.test.mjs tests/camera.test.mjs tests/wasm-smoke.test.mjs</code></p>
+<p>v2.0.3 · 2026-12-01 · <a href="https://github.com/PiMaV/WebXR-AprilTag/blob/v2.0.3/src/focus-scheduler.mjs">src/focus-scheduler.mjs</a> · <a href="https://github.com/PiMaV/WebXR-AprilTag/blob/v2.0.3/src/scan-policy.mjs">src/scan-policy.mjs</a> · <a href="https://github.com/PiMaV/WebXR-AprilTag/blob/v2.0.3/src/camera.mjs">src/camera.mjs</a> · <a href="https://github.com/PiMaV/WebXR-AprilTag/blob/v2.0.3/src/detector.mjs">src/detector.mjs</a> · <a href="https://github.com/PiMaV/WebXR-AprilTag/blob/v2.0.3/examples/testing.mjs">examples/testing.mjs</a></p>
+<p>Run from the repository root · <code>node --test tests/focus-scheduler.test.mjs tests/scan-policy.test.mjs tests/camera.test.mjs tests/wasm-smoke.test.mjs</code></p>
 </section>
 
 </main>

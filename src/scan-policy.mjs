@@ -22,9 +22,6 @@ function posOf(matrix){
  * Stateful focused-tracking policy.
  * `settings` is the next camera frame. `noteObservation` closes the cycle.
  */
-/** Foreground focus slots when captureProfile is 'max' (all tags of a typical multi-tag run). */
-export const MAX_PROFILE_FOREGROUND_TAGS=5;
-
 export function createScanPolicy(){
   const focusScheduler=createFocusScheduler();
   const tracks=new Map();

@@ -1,6 +1,6 @@
 # Architecture & Modules
 
-Technical overview of **WebXR-AprilTag** — camera-to-XR calibration, native WebXR `XRAnchor` handoff, and the metric pose of a tag in the L frame. No bundler. Prepared as 2.0.0.
+Technical overview of **WebXR-AprilTag** — camera-to-XR calibration, native WebXR `XRAnchor` handoff, and the metric pose of a tag in the L frame. No bundler. Version 2.0.3.
 
 HUD, hand interaction, trails, the perimeter, and the forcefield are WebXR-Spatial-Toolbox. This package returns the pose. The Quest-tested tracking core is `9dc536f`. The behavior baseline for the papers and the v1.9.0 measurements remains `11064e1`.
 
@@ -25,11 +25,11 @@ worldFromL = worldFromViewer(captureTime + timeOffsetMs) × viewerFromCameraGL �
 The calibration pipeline runs off-thread in [`src/calibration-worker.mjs`](../src/calibration-worker.mjs) via `solveCalibration` in [`src/solver.mjs`](../src/solver.mjs), orchestrated by [`src/assistant.mjs`](../src/assistant.mjs) and persisted via [`src/profile.mjs`](../src/profile.mjs):
 
 - **Capture diversity gate (`diversity`):** Requires `>= 30` multi-tag views, two non-collinear head rotation axes (`maxAngle > 0.2 rad`, `rotationArea > 0.015`), and `>= 10 cm` 3D translation span (`translationSpanM >= 0.10`) so focal length `fx` and camera-headset depth `t_z` stay cleanly decoupled even on shallow head tilts.
-- **Stage 1 — Planar Intrinsics (`fitIntrinsics`):** Pseudo-Huber (`huberDelta = 3`) Schur-complement bundle adjustment over `centered-square` (`fx = fy`, centered `(cx, cy)`) or full `pinhole` models, restarting planar homographies across `K` updates.
+- **Stage 1 — Planar Intrinsics (`fitIntrinsics`):** Pseudo-Huber (`huberDelta = 3`) Schur-complement bundle adjustment over `centered-square` (`fx = fy`, centered `(cx, cy)`), `centered-radial` (adds `k1`), `pinhole` (`fx`, `fy`, `cx`, `cy`), or `pinhole-radial` models, restarting planar homographies across `K` updates (`CALIBRATION_SOLVER_VERSION = 2`).
 - **Stage 2 — Multi-Seed Hand-Eye + Time Offset (`fitHandEye`):** Solves `viewerFromCameraGL`, `worldFromRig`, and `timeOffsetMs` across multiple delay seeds (`-120 ms`, `0 ms`, `+120 ms`), verifying continuous `< 100 ms` XR pose history around every observation.
-- **Stage 3 — Joint Pixel-Space Refinement (`refineJointCalibration`):** Jointly optimizes `K`, `viewerFromCameraGL`, `worldFromRig`, and `timeOffsetMs` directly in pixel reprojection space over up to `48` evenly-spaced training frames (`30` LM iterations) against interpolated WebXR viewer poses to eliminate planar-only `f ↔ t_z` scale/depth degeneracy.
+- **Stage 3 — Joint Pixel-Space Refinement (`refineJointCalibration`):** Jointly optimizes `K` (including `k1` when radial), `viewerFromCameraGL`, `worldFromRig`, and `timeOffsetMs` directly in pixel reprojection space over up to `48` evenly-spaced training frames (`30` LM iterations) against interpolated WebXR viewer poses with a Stage-1 Schur-complement Cholesky prior (`opticalPrior`), accepted when `jointTrainingRmsPx <= initJointRms + 0.15 px` to eliminate planar-only `f ↔ t_z` scale/depth degeneracy.
 - **Holdout & Verification Gates:**
-  - **80/20 holdout validation (`solveCalibration`):** Last 20% of views are never fitted; requires `trainingRmsPx < 1.0`, `heldOutRmsPx < 1.2`, `jointHeldOutRmsPx < 10.0`, `positionP95Mm < 8.5`, `angleP95Deg < 1.5`, `|camT| < 0.16 m`, `|camT_z| < 0.09 m`, `|timeOffsetMs| < 230 ms`, `>= 2` converged delay seeds (`delaySpreadMs < 15`), and tight parameter uncertainty (`fxStd < 0.05`).
+  - **80/20 holdout validation (`solveCalibration`):** Last 20% of views are never fitted; requires `trainingRmsPx < 1.0`, `heldOutRmsPx < 1.2`, `jointHeldOutRmsPx < 10.0`, `positionP95Mm < 8.5`, `angleP95Deg < 1.5`, `|camT| < 0.16 m`, `|camT_z| < 0.09 m`, `|timeOffsetMs| < 230 ms`, `|k1| < 0.45`, `>= 2` converged delay seeds (`delaySpreadMs < 15`), and tight parameter uncertainty (`fxStd < 0.05`, `k1Std < 0.06` when radial).
   - **Post-fit verification (`verifying`):** Fresh capture after fit (`positionP95Mm < 8.5`, `angleP95Deg < 1.4`, `reprojectionRmsPx < 1.2`, head motion `> 0.04 m`).
   - **Cached session check (`checking`):** New-session check against `localStorage` SHA-256 profile (`positionP95Mm < 10.0`, `angleP95Deg < 1.5`, `reprojectionRmsPx < 1.2`, head motion `> 0.04 m`). `validateCalibration` rejects degraded or out-of-bounds profiles automatically without overwriting valid caches on failure.
 
@@ -43,7 +43,7 @@ The calibration pipeline runs off-thread in [`src/calibration-worker.mjs`](../sr
 2. **Pure ES core modules (`src/`):** Calibration, pose estimation, anchor lifecycle, scan policy, and rigid-transform math under `src/index.mjs` have **zero Three.js or framework dependencies**. The public import is `@pimav/webxr-apriltag`.
 3. **TypeScript types (`types/index.d.ts`):** Declarations for that same entry, including `createTagInLTracker` and `createScanPolicy`.
 4. **Vendored AprilTag WASM (`vendor/apriltag/`):** ARENA/AprilRobotics `tag36h11` WebAssembly detector (`BSD-2-Clause` / `BSD-3-Clause`) loaded inside [`src/detector-worker.js`](../src/detector-worker.js) from `import.meta.url`.
-5. **Vendored Three.js `0.187.0` (`vendor/three/`):** `MIT`-licensed WebGL engine used by [`examples/minimal.mjs`](../examples/minimal.mjs) to draw the L frame. It is not imported by `src/index.mjs`.
+5. **Vendored Three.js `0.187.0` (`vendor/three/`):** `MIT`-licensed WebGL engine used by [`examples/minimal.mjs`](../examples/minimal.mjs) and [`examples/testing.mjs`](../examples/testing.mjs) to draw overlays in WebXR. It is not imported by `src/index.mjs`.
 
 See [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) for full license attribution and [`print/SOURCE.json`](../print/SOURCE.json) for physical asset provenance.
 
@@ -51,7 +51,7 @@ See [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) for full license attri
 
 ## Quickstart (Minimal Integration)
 
-For a complete runnable starter (~520 lines, with a minimal auto-hiding in-AR status card and no showcase HUD or portals), see [`examples/minimal.html`](../examples/minimal.html) and [`examples/minimal.mjs`](../examples/minimal.mjs).
+For a complete runnable starter (~635 lines, with a minimal auto-hiding in-AR status card and no showcase HUD or portals), see [`index.html`](../index.html) and [`examples/minimal.mjs`](../examples/minimal.mjs). For live multi-tag Hz & Cluster-ROI A/B benchmarking in XR, see [`examples/testing.html`](../examples/testing.html) and [`examples/testing.mjs`](../examples/testing.mjs).
 
 ### Core Calibration → `XRAnchor` → `worldFromL` Loop
 
@@ -173,7 +173,7 @@ Physical rig and print-sheet definitions live in [`rigs/ms-qr-main-l.json`](../r
 | [`src/scan-policy.mjs`](../src/scan-policy.mjs) | `createScanPolicy`: focus window, rate, decimation, and re-identification |
 | [`src/tag-predictor.mjs`](../src/tag-predictor.mjs) | Damped constant-velocity 6DOF optical velocity/lead prediction for a moving tag |
 | [`src/anchor-audit.mjs`](../src/anchor-audit.mjs) | Strictly read-only optical comparison against native anchor pose (`usedToCorrectAnchor: false`) |
-| [`src/frame-evidence.mjs`](../src/frame-evidence.mjs) + [`src/xr-exit.mjs`](../src/xr-exit.mjs) + [`src/version.mjs`](../src/version.mjs) | Frozen-frame pixel change fingerprinting, Quest controller long-press exit helper, and `LIBRARY_VERSION` |
+| [`src/frame-evidence.mjs`](../src/frame-evidence.mjs) + [`src/light-quality.mjs`](../src/light-quality.mjs) + [`src/xr-exit.mjs`](../src/xr-exit.mjs) + [`src/version.mjs`](../src/version.mjs) | Frozen-frame pixel change fingerprinting, ~5 Hz worker-side lighting/contrast diagnostics, Quest controller long-press exit helper, and `LIBRARY_VERSION` |
 
 Hand coupling, trails, the perimeter, and the forcefield are implemented in WebXR-Spatial-Toolbox. The diagrams in [`docs/diagrams.md`](diagrams.md) still show those stages as part of the measurement story. Their numbers stay with the chapter that recorded them.
 
@@ -187,14 +187,15 @@ Zero build step required (Node `>= 22` for automated tests and the zero-dependen
 # 1. Run automated tests
 npm test
 
-# 2. Quest origin on port 8765, with the comparison trees still mounted
+# 2. Quest origin on port 8765, with optional sibling comparison trees mounted
 npm run serve:candidate
-# Minimal example: https://lab.ole.icu/v2/examples/minimal.html
-# Toolbox against this candidate: https://lab.ole.icu/toolbox/examples/quest.html
+# Minimal starter:   https://lab.ole.icu/v2/
+# Testing sandbox:   https://lab.ole.icu/v2/examples/testing.html
+# Toolbox candidate: https://lab.ole.icu/toolbox/examples/quest.html
 
 # This folder alone as the site root (occupies port 8765)
 npm run serve:lan
-# Minimal example: https://lab.ole.icu/examples/minimal.html
+# Minimal starter:   https://lab.ole.icu/
 ```
 
 The desk Caddy already terminates TLS for `lab.ole.icu`. Do not create a certificate for the Quest. Details: [`docs/hosting.md`](hosting.md).

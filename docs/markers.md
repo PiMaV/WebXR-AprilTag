@@ -39,4 +39,4 @@ Per 100-block in the M.E.S.S. AprilTag convention (defined in [`print/SOURCE.jso
 
 A detected dedicated ID without a profile is displayed and triggers a one-time warning.
 
-Loose independent tool/plate definitions are described in [`rigs/ms-qr-independent-tools.json`](../rigs/ms-qr-independent-tools.json), and exact millimeter cut-piece geometry plus SHA-256 asset checksums live in [`print/SOURCE.json`](../print/SOURCE.json).
+Corner mini-plate definitions for `353–355` live in [`rigs/ms-qr-independent-tools.json`](../rigs/ms-qr-independent-tools.json), while exact millimeter cut-piece geometry for all 7 perimeter pieces (`353–359`) plus SHA-256 asset checksums live in [`print/sheet_A4_eb_mess_icu_en_full_pieces_profile.json`](../print/sheet_A4_eb_mess_icu_en_full_pieces_profile.json) and [`print/SOURCE.json`](../print/SOURCE.json).

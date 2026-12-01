@@ -1,36 +1,39 @@
 ---
 lang: en
 title: "How multiple tags share the camera frame"
-subtitle: "Diagram 04 · Working draft"
+subtitle: "Diagram 04 · Technical paper · @pimav/webxr-apriltag v2.0.3"
 ---
 
 **English** · [Deutsch](04-mehrmarker-fokus.html){hreflang=de lang=de} · [Paper overview](overview.html)
 
-A full-image search can discover an unknown tag anywhere. A region of interest (ROI) spends detector time near a known tag’s predicted position. The fast SCAN path now chooses between a single foreground tag, two or three foreground tags and a wide search. The decision uses the **camera optical axis**. Eye tracking is not required.
+A full-image search can discover an unknown tag anywhere. A region of interest (ROI) spends detector time near known tags' predicted positions. Since `v2.0.2`, `createFocusScheduler` and `createScanPolicy` replace fixed 3/5-tag and 4-ROI caps with **gaze-cone parity and spatial Cluster-ROIs** driven by pixel-area budgets.
 
-## Selecting and keeping a tag
+## Viewer-axis gaze cone and equal in-cone parity
 
-In camera coordinates with forward depth $z>0$, angular eccentricity is $\theta=\operatorname{atan2}(\sqrt{x^2+y^2},z)$. A recent central candidate normally enters within 20° and may remain out to 26°. The normal entry distance limit is 1.85 m, or 2.50 m in far mode. Recording and hand-coupled tags have priority over other motion and hand-proximity candidates, then resting tags. More than three active foreground candidates trigger wide search. A stable slot can survive 1.8 s without an optical hit. Leaving the exit cone normally starts a 500 ms grace period.
+Frustum visibility and pixel centres `(u, v)` are projected into the physical camera frame (including radial $k_1$) via `projectTagGazeMetrics`. For candidates inside the frustum, angular eccentricity $\theta=\operatorname{atan2}(\sqrt{v_x^2+v_y^2},v_z)$ and distance are measured symmetrically around the **viewer's head axis (`worldFromViewer`)** rather than the laterally offset Quest 3 RGB camera (`~3.3 cm` right). Eye tracking is not required.
 
-For a moving tag the demo predicts its position for the planned image time. For a coupled tag it samples hand history at that time. After one or two misses the scheduler scales the window half-width by 1.35 or 1.75, capped at 260 px. Wider crops improve reacquisition at a cost in searched pixels.
+Candidates enter within **`26°`** and stay inside out to **`32°`** (`3°` sticky bonus for the primary tag; `1.85 m` normal limit, `2.50 m` in far mode). Recording and hand-coupled tags rank ahead of moving, settling and hand-proximity tags, followed by resting tags. By default (`maxForegroundTags: null`), **all in-cone tags receive equal foreground parity**. A stable focus slot survives `1.8 s` without an optical hit (`700 ms` before `450 ms` stability promotion); leaving the exit cone starts a `500 ms` grace period.
 
-## Work per frame
+For moving tags, `createScanPolicy` projects the predicted pose into an individual crop (`halfPx` in `90–260 px`, scaled by `1.35` / `1.75` after misses), then merges co-located boxes in `projectPriorRois` and `detectFocusRois` into shared **Cluster-ROIs** (`clusterMergeGapPx: 48`, `clusterOverheadRatio: 1.35`, up to `16` boxes). Only when total merged ROI pixel area exceeds **`58%` of the frame** (`maxTotalAreaFrac: 0.58`) does the scheduler fall back to `crowd-wide`.
 
-| Condition | Detector work |
+## Work per frame and small-tag protection
+
+| Condition | Detector work (`detectFocusRois` / `createScanPolicy`) |
 |---|---|
-| Active foreground | Speed-first ROI. A crop of at least 24,000 px² starts at decimation 2 with edge refinement. A smaller crop starts at 1.5 without refinement. Misses get a retry. |
-| Only resting, locked foreground | Use the precision-oriented ROI path with tight full-resolution refinement. |
-| All focus crops miss | Fall back to a full-image search in the same frame, coarse decimation 3. Three consecutive **partial** misses instead request a recovery sweep. |
-| Scheduled background search | Default intervals are 360, 550 or 950 ms. A fast tag at or above 0.25 m/s gets the longest interval. Mode and a recent detector-time budget of 22 ms affect the other choices. |
+| Active foreground, small tags (`minTagEdgePx < 24 px`, crop $\le 260{,}000\,\text{px}^2$) | **Protected crisp Cluster-ROI:** runs directly at **`decimate = 1, refineEdges = 1`** (`crispSmallTagBoxes`) so small `12–20 mm` tags at `0.8–1.2 m` do not blur under decimation; misses retry expanded (`×1.35`, `decimate = 1, refineEdges = 0`). |
+| Active foreground, normal/large tags | Speed-first ROI: crops $\ge 24{,}000\,\text{px}^2$ start at `decimate = 2, refineEdges = 1` (expanded `×1.5` retry with `refineEdges = 0`); smaller crops start at `decimate = 1.5, refineEdges = 0`. |
+| Only resting, locked foreground | Precision path: `< 52{,}000\,\text{px}^2` (or `< 24 px` small tags) run at `decimate = 1, refineEdges = 1`; larger ROIs run coarse `decimate = 2` + `1.5` blur rescue + tight `decimate = 1` corner refinement. |
+| Missing requested ID or all ROIs miss | Same-frame two-stage full-image fallback (`focusFallbackDecimate = 3`). Three consecutive partial misses force a full recovery sweep. |
+| Scheduled background sweep | `360`, `550` or `950 ms` intervals (`950 ms` at $\ge 0.25\,\text{m/s}$; `550 ms` in `multi-focus` or above the `22 ms` detector budget). |
 
-## What “30 Hz” means here
+## Camera cadence, `captureProfile`, and Quest 3 A/B measurements
 
-The previous demo capped focused submissions at 28 Hz. The current fast SCAN loop sets a **60 Hz submission ceiling** on focus frames and scheduled sweeps, and **30 Hz** on moving wide search. The capture path skips duplicate frames and skips submissions while the worker is busy. A 3 ms callback tolerance at caps of 25 Hz or above reduces accidental frame skipping from timing jitter. A 30 Hz source supplies one distinct image about every 33.3 ms. A higher ceiling can admit those images but cannot create new camera samples.
+`createReferenceCamera` requests `frameRate: { ideal: 30 }` and reports live `measuredCameraHz`, `measuredSubmitHz` and `measuredDetectHz`. In `createScanPolicy().settings({ captureProfile })`, `'balanced'` (default) sets `maxHz` ceilings of `60 / 30 / 12 / 5 Hz` (focus & sweeps / active wide / idle wide / slow), while `'max'` sets `maxHz: 0` (uncapped submit). A `3 ms` callback tolerance at caps $\ge 25\,\text{Hz}$ avoids jitter drops while duplicate frames and busy-worker overlaps are skipped.
 
-**Performance check.** In matched Quest runs, record the camera callback rate, distinct submissions/s, fresh optical hits/s per tag, detector time (median and P95), and time to reacquire after occlusion. Compare one moving tag, three tags and a fourth active tag that triggers wide search. The repository’s earlier 89–90 FPS anchor measurement does not measure this path. No paired headset throughput measurements accompany this revision.
+**Verified Quest 3 hardware benchmark (`v2.0.2`, `examples/testing.html`):** On a moving/wobbling plate of **`7` co-located `20 mm` tags** at a constant `30 Hz` camera stream, the legacy `4`-ROI / `5`-tag crowd-wide configuration stalled to **`~8 Hz`** per tag, whereas Cluster-ROI gaze-cone parity sustained **`24–25 Hz`** across all 7 tags. Offline Node WASM benchmarks (`1280×1080`) reproduce `7/7` recovery in `1` Cluster-ROI in `1.6–1.8 ms` (`dec=2`) or `3.1–3.5 ms` (`dec=1`) vs. `11.0–11.8 ms` full-frame `twoStage`.
 
 ## Implementation
 
-v1.4.0 · 2026-11-27 · [src/focus-scheduler.mjs](https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/v1.4.0/src/focus-scheduler.mjs) · [src/camera.mjs](https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/v1.4.0/src/camera.mjs) · [src/detector.mjs](https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/v1.4.0/src/detector.mjs) · [examples/quest.mjs](https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/v1.4.0/examples/quest.mjs)
+v2.0.3 · 2026-12-01 · [src/focus-scheduler.mjs](https://github.com/PiMaV/WebXR-AprilTag/blob/v2.0.3/src/focus-scheduler.mjs) · [src/scan-policy.mjs](https://github.com/PiMaV/WebXR-AprilTag/blob/v2.0.3/src/scan-policy.mjs) · [src/camera.mjs](https://github.com/PiMaV/WebXR-AprilTag/blob/v2.0.3/src/camera.mjs) · [src/detector.mjs](https://github.com/PiMaV/WebXR-AprilTag/blob/v2.0.3/src/detector.mjs) · [examples/testing.mjs](https://github.com/PiMaV/WebXR-AprilTag/blob/v2.0.3/examples/testing.mjs)
 
-Run from the repository root · `node --test tests/focus-scheduler.test.mjs tests/camera.test.mjs tests/wasm-smoke.test.mjs`
+Run from the repository root · `node --test tests/focus-scheduler.test.mjs tests/scan-policy.test.mjs tests/camera.test.mjs tests/wasm-smoke.test.mjs`

@@ -241,6 +241,24 @@ export interface FrameEvidence {
   callbackCount: number;
 }
 
+export interface LightQualityMetrics {
+  score: number;
+  level: 'good' | 'warn' | 'bad';
+  flags: string[];
+  meanLuma: number;
+  p5: number;
+  p50: number;
+  p95: number;
+  dynamicRange: number;
+  clipHi: number;
+  clipLo: number;
+  aeDrift: number;
+  tagCount: number;
+  tagContrastMin: number | null;
+  tagClipMax: number | null;
+  tagMeanMin: number | null;
+}
+
 export type UnassignedTagEdgeSpec =
   | number
   | ({ default?: number } & Record<string | number, number | undefined>);
@@ -257,6 +275,7 @@ export interface CameraSettings {
   unassignedTagEdgeMm?: UnassignedTagEdgeSpec | null;
   priorRois?: [number, number, number, number][];
   focusRois?: [number, number, number, number][];
+  focusTagIds?: number[];
   focusSpeedFirst?: boolean;
   focusMinTagEdgePx?: number;
   focusFallbackDecimate?: 1 | 1.5 | 2 | 3 | 4;
@@ -279,6 +298,10 @@ export interface CameraSample {
   metadataMediaTimeDeltaS: number | null;
   capturedInRvfc: boolean;
   readbackMode: string;
+  measuredCameraHz?: number | null;
+  measuredSubmitHz?: number | null;
+  measuredDetectHz?: number | null;
+  requestedMaxHz?: number;
   detectMode?: string;
   sourceSize: [number, number];
   imageSize: [number, number];
@@ -287,6 +310,7 @@ export interface CameraSample {
   captureTimeKnown: boolean;
   frameSynchronizationValidated: boolean;
   frameEvidence?: FrameEvidence;
+  light?: LightQualityMetrics | null;
   workerPreprocessMs?: number;
   detectMs?: number;
   poseFitMs?: number;
@@ -305,6 +329,11 @@ export interface CameraState {
   generation: number;
   presentedCallbacks: number;
   sourceFrames: number;
+  measuredCameraHz: number | null;
+  measuredSubmitHz: number | null;
+  measuredDetectHz: number | null;
+  requestedFrameRate: number | null;
+  actualTrackFrameRate: number | null;
   requestedConstraints: MediaStreamConstraints | null;
   resizeModeFallback: boolean;
   lastError: { name: string; message: string; constraint: string | null } | null;

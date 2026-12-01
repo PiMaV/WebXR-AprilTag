@@ -33,7 +33,7 @@ export interface FocusSchedulerPlan {
 export function projectTagGazeMetrics(
   posL: Vec3,
   camGLFromL: Matrix4Array,
-  K: { fx: number; fy: number; cx: number; cy: number },
+  K: { fx: number; fy: number; cx: number; cy: number; k1?: number },
   width: number,
   height: number,
 ): { inFrustum: boolean; angleDeg: number; distM: number; u: number; v: number; zCV: number };
@@ -43,7 +43,7 @@ export function createFocusScheduler(options?: Record<string, number | null>): {
     worldFromAnchor?: Matrix4Array | null;
     worldFromViewer?: Matrix4Array | null;
     viewerFromCameraGL?: Matrix4Array | null;
-    K?: { fx: number; fy: number; cx: number; cy: number } | null;
+    K?: { fx: number; fy: number; cx: number; cy: number; k1?: number } | null;
     width?: number;
     height?: number;
     nowMs?: number;

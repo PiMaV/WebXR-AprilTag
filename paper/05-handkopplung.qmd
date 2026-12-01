@@ -1,28 +1,30 @@
 ---
 lang: de
 title: "Wann die Hand die Tagpose fortschreiben kann"
-subtitle: "Fachdiagramm 05 · Arbeitsfassung"
+subtitle: "Fachdiagramm 05 · Anwendungsschicht (WebXR-Spatial-Toolbox · q3.mess.engineering)"
 ---
 
 [English](05-hand-coupling.html){hreflang=en lang=en} · **Deutsch** · [Kapitelübersicht](uebersicht.html)
+
+> **Modulgrenze (ab v2.0.0):** Handkopplung (`createTagHandCoupler`) und lokale Aktionsflächen ruhender Tags liegen in der Anwendung [**WebXR-Spatial-Toolbox**](https://github.com/PiMaV/WebXR-Spatial-Toolbox) ([q3.mess.engineering](https://q3.mess.engineering/), Verhaltensbasis `11064e1`), während der für die Übergabe genutzte optische Prädiktor (`createTagMotionPredictor`) in **`@pimav/webxr-apriltag`** gepflegt wird.
 
 Eine über den Tag streichende Hand kann in einem Einzelbild wie ein Griff aussehen. Die Kopplung vergleicht deshalb **Poseänderungen** über die Zeit. Dazu ordnet die Anwendung die Handhistorie der optischen Aufnahmezeit zu und schätzt die Tagpose relativ zur Hand $B$ im Bezugssystem $L$.
 
 $$X=T_{L\leftarrow B}(t_i)^{-1}T_{L\leftarrow T}(t_i),\qquad
 \hat T_{L\leftarrow T}(t)=T_{L\leftarrow B}(t)\,X.$$
 
-Bei einem starren Griff bleibt $X$ annähernd konstant. Als Bewegungsanregung dienen beispielsweise mindestens 22 mm Translation oder 12° Rotation. Hinzu kommen Prüfungen der Griffgeometrie und der gemeinsamen Bewegung. Für das translatorische Bewegungsverhältnis gilt das Fenster 0,55–1,65. Der Hebelarm ist relevant, weil eine Drehung der Hand den Tag am Ende eines Stabs versetzen kann, auch wenn die Handfläche fast am selben Ort bleibt.
+Bei einem starren Griff bleibt $X$ annähernd konstant. Als Bewegungsanregung dienen beispielsweise mindestens `22 mm` Translation oder `12°` Rotation. Hinzu kommen Prüfungen der Griffgeometrie und der gemeinsamen Bewegung. Für das translatorische Bewegungsverhältnis gilt das Fenster `0,55–1,65`. Der Hebelarm ist relevant, weil eine Drehung der Hand den Tag am Ende eines Stabs versetzen kann, auch wenn die Handfläche fast am selben Ort bleibt.
 
 ## Mitführen und Loslassen
 
-Während der Kopplung treibt die XR-Hand die Anzeige zwischen optischen Messungen. Der neue Fokuspfad fragt die Handhistorie zusätzlich zur Zielzeit des Suchfensters ab. Parallel aktualisieren optische Beobachtungen den separaten Tagprädiktor. Bei regulärer Freigabe kann dieser die Anzeige übernehmen. Die Abweichung zwischen bisheriger Anzeige und Vorhersage klingt über mehrere XR-Frames ab. Bei Zeitüberschreitung oder ausgelöster Schutzprüfung kann die Anzeige zur letzten optischen Pose zurückkehren. Für 500 ms nach der Freigabe wird das Suchfenster vergrößert, um den frei bewegten Tag wiederzufinden.
+Während der Kopplung treibt die XR-Hand die Anzeige zwischen optischen Messungen (`90 Hz`). Der Fokuspfad fragt die Handhistorie zusätzlich zur Zielzeit des Suchfensters ab. Parallel halten optische Beobachtungen den separaten Tagprädiktor (`createTagMotionPredictor`) in `@pimav/webxr-apriltag` aktuell. Bei regulärer Freigabe übernimmt dieser die Anzeige; die Abweichung zwischen bisheriger Anzeige und Vorhersage klingt über mehrere XR-Frames ab. Bei Zeitüberschreitung (`120 ms` Handverlust / `520 ms` veraltete Optik) oder Schutzprüfung fällt die Anzeige zur letzten optischen Pose zurück. Für `500 ms` nach der Freigabe vergrößert sich das Suchfenster.
 
-Die lokalen Bedienelemente nutzen eine eigene Ruheprüfung. Die Fingerabstände für Aufnahme und Markierung werden bei sichtbaren, ungekoppelten Tags geprüft, deren Anzeigepose für 500 ms innerhalb von 12 mm und rund 8° blieb. Damit entfallen diese Abstandsprüfungen an bewegten Objekten.
+Die lokalen Bedienelemente nutzen eine eigene Ruheprüfung (`updateTagRestState` / `evaluateTagActionPills`). Kompakte reine Icon-Schaltflächen (Aufnahme `●`/`■` und Pin) erscheinen nur bei sichtbaren, ungekoppelten Tags (mit zweihändiger Ruhetoleranz bei getragenen Nachbartags), deren Anzeigepose für `500 ms` innerhalb von `12 mm` und rund `8°` blieb.
 
 **Prüfung.** Einen gegriffenen Tag, eine über einen ruhenden Tag streichende Hand und die Freigabe eines noch bewegten Tags vergleichen. Letzte handgeführte Pose, erste optische Pose und Zeitdifferenz erfassen. Sichtbare Kontinuität und Zeitpunkt des nächsten unabhängigen optischen Treffers beantworten unterschiedliche Fragen.
 
 ## Implementierung
 
-v1.4.0 · 2026-11-27 · [src/tag-tap.mjs](https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/v1.4.0/src/tag-tap.mjs) · [src/hand-coupling.mjs](https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/v1.4.0/src/hand-coupling.mjs) · [src/tag-predictor.mjs](https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/v1.4.0/src/tag-predictor.mjs) · [examples/quest.mjs](https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/v1.4.0/examples/quest.mjs)
+Anwendungsschicht in [WebXR-Spatial-Toolbox](https://github.com/PiMaV/WebXR-Spatial-Toolbox) (`src/hand-coupling.mjs`, `src/tag-tap.mjs`, `examples/quest.mjs`; Basis v1.9.0 [`11064e1`](https://github.com/PiMaV/WebXR-AprilTag/tree/11064e1)) · Optischer Übergabe-Prädiktor in `@pimav/webxr-apriltag` v2.0.3: [src/tag-predictor.mjs](https://github.com/PiMaV/WebXR-AprilTag/blob/v2.0.3/src/tag-predictor.mjs)
 
-Prüflauf im Repository · `node --test tests/hand-coupling.test.mjs tests/tag-predictor.test.mjs tests/tag-tap.test.mjs`
+Prüflauf des Prädiktors im Repository · `node --test tests/tag-predictor.test.mjs` (Kopplungs- und Pill-Tests laufen in `WebXR-Spatial-Toolbox`).

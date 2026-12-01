@@ -15,5 +15,6 @@ jobs:
         with:
           node-version: '22'
       - run: npm test
-      - run: node --check examples/minimal.mjs examples/boot-check.mjs scripts/serve.mjs scripts/serve-candidate.mjs
+      - run: node --check examples/minimal.mjs examples/testing.mjs examples/boot-check.mjs scripts/serve.mjs scripts/serve-candidate.mjs scripts/analyze-calibration.mjs
+      - run: node scripts/build-diagrams.mjs --check
       - run: npm pack --dry-run

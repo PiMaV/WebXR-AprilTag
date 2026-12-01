@@ -9,7 +9,7 @@ const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
 
 test('prepared package identity', () => {
   assert.equal(pkg.name, '@pimav/webxr-apriltag');
-  assert.equal(pkg.version, '2.0.2');
+  assert.equal(pkg.version, '2.0.3');
   assert.equal(pkg.private, true);
   assert.equal(pkg.types, './types/index.d.ts');
   assert.equal(pkg.exports['.'].import, './src/index.mjs');
@@ -22,9 +22,9 @@ test('prepared package identity', () => {
 
 test('runtime entry matches the public pose API and omits toolbox modules', async () => {
   const lib = await import(new URL('../src/index.mjs', import.meta.url));
-  assert.equal(lib.LIBRARY_VERSION, '2.0.2');
+  assert.equal(lib.LIBRARY_VERSION, '2.0.3');
   assert.equal(lib.LIBRARY_BUILD, 'release');
-  assert.equal(lib.APP_VERSION_LABEL, 'v2.0.2');
+  assert.equal(lib.APP_VERSION_LABEL, 'v2.0.3');
   assert.equal(typeof lib.createTagInLTracker, 'function');
   assert.equal(typeof lib.createScanPolicy, 'function');
   for (const name of [

@@ -1,27 +1,33 @@
 ---
 lang: de
 title: "Von vier Bildecken zur bewegten Tagpose"
-subtitle: "Fachdiagramm 03 · Arbeitsfassung"
+subtitle: "Fachdiagramm 03 · Technisches Kurzpaper · @pimav/webxr-apriltag v2.0.3"
 ---
 
 [English](03-single-tag.html){hreflang=en lang=en} · **Deutsch** · [Kapitelübersicht](uebersicht.html)
 
-Ein Quadrat bekannter Kantenlänge liefert vier metrische Punkte $P_j$. Aus Intrinsik $K$ und gemessenen Bildecken $u_j$ bestimmt der planare Pose-Fit eine Rotation und Translation relativ zur Kamera. Der mittlere quadratische Eckfehler in Pixeln lautet
+Ein Quadrat bekannter Kantenlänge liefert vier metrische Punkte $P_j$ (`requiredTagEdgeMm` für M.E.S.S.-Klassen `100–499` oder explizit per `edgeMm` / `getTagEdgeMm` in `solveSingleTagPose`). Aus Intrinsik $K$ (inklusive optionaler radialer Verzeichnung $k_1$ über `undistortPoint` und Vorwärtsprojektion $\pi_K$) und gemessenen Bildecken $u_j$ bestimmt der planare Pose-Fit mit analytischer Jacobi-Matrix eine Rotation und Translation relativ zur Kamera:
 
 $$e_{\mathrm{RMS}}=\sqrt{\frac{1}{4}\sum_{j=1}^4\|\pi_K(RP_j+t)-u_j\|^2}.$$
 
-Bei annähernd frontalem Blick beträgt die sichtbare Kantenlänge näherungsweise $f s/z$ mit Brennweite $f$, physischer Kantenlänge $s$ und Tiefe $z$. Mit wachsendem Abstand stehen also weniger Pixel für die Tiefenschätzung zur Verfügung. Die Implementierung prüft Eckgeometrie, Blickwinkel, Tiefe und Reprojektion.
+Bei annähernd frontalem Blick beträgt die sichtbare Kantenlänge näherungsweise $f s/z$ mit Brennweite $f$, physischer Kantenlänge $s$ und Tiefe $z$. Mit wachsendem Abstand stehen also weniger Pixel für die Tiefenschätzung zur Verfügung. `resolveUnassignedTagPose` und `unassignedRejectReason` prüfen Eckgeometrie, Blickwinkel (`minCosView`), Tiefe (`maxDepthM`) und kantenabhängige Reprojektion (`scaleRmsFactor`).
 
 ## Welche Kamerapose gehört zum Bild?
 
-Der reguläre Pfad verkettet die ankerrelative Kamerapose zur korrigierten Aufnahmezeit mit der optischen Tagpose. Liefern alle drei Referenztags im selben Bild eine gemeinsame starre Pose, kann der Winkel die Kamera direkt relativ zum L verorten. Die optische Referenz darf höchstens 1 px RMS aufweisen und maximal 4 cm und 3,5° von der XR-Schätzung abweichen.
+`resolveCameraInL` in `src/motion-guard.mjs` priorisiert drei Quellen zur Kameraverortung im L-System:
 
-## Tracking-Änderung vom 27. November
+1. **Gemeinsame optische Perimeter-Brücke (`optical-perimeter`):** Sind konvergierte `z = 0`-`perimeterLandmarks` vorhanden, verbindet `solveLandmarkConsensus` sichtbare feste L-Tags und Perimetermarker ($\ge 3$ Tags, 2D-Nebenspannweite $\ge 8\,\text{cm}$, Ausreißerfilter bis `1,6 px`, Gesamt-RMS $\le 1,4\,\text{px}$).
+2. **Optische L-Winkel-Brücke im selben Bild (`optical-l`):** Liefern alle drei festen L-Tags (`rigKey === 'a4'`) einen `joint-rigid-tags`-Fit bis $\le 1{,}0\,\text{px}$ RMS. Beide optischen Brücken dürfen höchstens `4 cm` und `3,5°` von der rohen XR-Schätzung abweichen.
+3. **Verankerte XR-Historie (`xr-history`):** Verkettet die zeitlich zugeordnete ankerrelative Kamerapose bei $t_{\mathrm{Bild}}+\Delta t$. Auf A4-Rigs speist `createTagInLTracker` valide optische Brücken in `createDampedAnchorCorrection` (begrenzt auf `35 mm / 2,5°`, $\tau = 0{,}40\,\text{s}$, Ratenlimit `15 mm/s` und `2°/s`), sodass der XR-Rückfallpfad ohne sichtbare Sprünge nachgeführt wird.
 
-Die statische XR-Prüfung senkt ab 10°/s die Konfidenz und erreicht bei 32°/s ihre obere Winkelschwelle. Für getragene Objekte gelten jetzt **40/108°/s** im XR-Pfad und **46/125°/s** mit optischer Referenz, zuvor 28/95 und 36/110. Die lineare Kopfgeschwindigkeit geht zusätzlich ein. Bei einer reinen Kopfdrehung von 35°/s liegt der statische Pfad bereits über seiner Grenze, der XR-Pfad für getragene Objekte noch unter seiner ersten Winkelschwelle. So bleiben plausible Beobachtungen bei schnelleren Kopfbewegungen verwertbar. Ein Gerätetest sollte neben akzeptierten Beobachtungen auch Positionssprünge bei vergleichbarer Kopfgeschwindigkeit zählen.
+## Kopfbewegungs-Gates und Sprungschutz
+
+`evaluateMotionGate` skaliert die Konfidenz aus Winkel- und Lineargeschwindigkeit des Kopfs (`viewerVelocityAt`) und hält Updates bei zu schneller Drehung an (`validity: 'withheld'`). Während die Rohvorgabe `MOTION_GATE_DEFAULTS` bei `10/32 °/s` liegt, nutzt `createTagInLTracker` für statische Tags **`QUEST_SCAN_STATIC_LIMITS` (`15/48 °/s` XR, `18/50 °/s` optisch, `0,14/0,48 m/s` XR linear)** und für getragene bzw. aktive Fokus-Tags **`CARRIED_MOTION_GATE_DEFAULTS` (`40/108 °/s` XR, `46/125 °/s` optisch, `0,55/1,50 m/s` XR linear)**.
+
+Bei einer reinen Kopfdrehung von `50 °/s` ist der statische XR-Pfad (`48 °/s`) bereits gesperrt, während der getragene XR-Pfad (`40/108 °/s`) weiter arbeitet. Zusätzlich blockiert `evaluateCarriedJumpGuard` bei bewegten Objekten einzelne PnP-Ausreißer und 180°-IPPE-Spiegelflips (`dt < 650 ms`, `< 22 mm`, `> 18°`), bis ein zweiter konsistenter Frame sie bestätigt.
 
 ## Implementierung
 
-v1.4.0 · 2026-11-27 · [src/rig.mjs](https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/v1.4.0/src/rig.mjs) · [src/motion-guard.mjs](https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/v1.4.0/src/motion-guard.mjs) · [examples/quest.mjs](https://github.com/PiMaV/Quest3-WebXR-AprilTag/blob/v1.4.0/examples/quest.mjs)
+v2.0.3 · 2026-12-01 · [src/rig.mjs](https://github.com/PiMaV/WebXR-AprilTag/blob/v2.0.3/src/rig.mjs) · [src/motion-guard.mjs](https://github.com/PiMaV/WebXR-AprilTag/blob/v2.0.3/src/motion-guard.mjs) · [src/tag-in-l.mjs](https://github.com/PiMaV/WebXR-AprilTag/blob/v2.0.3/src/tag-in-l.mjs)
 
-Prüflauf im Repository · `node --test tests/rig-runtime.test.mjs tests/motion-guard.test.mjs`
+Prüflauf im Repository · `node --test tests/rig-runtime.test.mjs tests/motion-guard.test.mjs tests/pose-replay.test.mjs`
