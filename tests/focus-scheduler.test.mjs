@@ -209,7 +209,7 @@ test('viewer-axis gaze cone tracks two symmetric frontal tags in multi-focus des
   assert.equal(plan.rois.length, 2);
 });
 
-test('adaptive 1-3 Hz background sweeps use decimate=3 while moving, decimate=2 when locked, and wide fallback for >=4 active tags', () => {
+test('adaptive 1-3 Hz background sweeps use decimate=3 while moving, decimate=2 when locked, and area-budget wide fallback', () => {
   const sched = createFocusScheduler();
 
   // Rapidly moving single tag: sweep interval is ~950 ms and uses sweepDecimate=3
@@ -231,8 +231,9 @@ test('adaptive 1-3 Hz background sweeps use decimate=3 while moving, decimate=2 
   const lSweep = sched.plan({ candidates: locked, worldFromAnchor: I, worldFromViewer: I, viewerFromCameraGL: I, K, width: K.width, height: K.height, nowMs: 2360, recentDetectMs: 10 });
   assert.equal(lSweep.isBackgroundSweep, true);
   assert.equal(lSweep.sweepDecimate, 2);
+  sched.reportObservation({ seenIds: [300], focusTagIds: lSweep.tagIds, isFocusFrame: false, isBackgroundSweep: true, focusHit: false, nowMs: 2360 });
 
-  // >= 4 simultaneously active tags in cone -> cleanly falls back to wide mode so tag #4 never starves
+  // 4 co-located active tags in cone stay in multi-focus and merge into a compact Cluster-ROI
   const fourActive = [300, 301, 302, 303].map((tagId, idx) => ({
     tagId,
     pos: [(idx - 1.5) * 0.06, 0, -1.0],
@@ -241,10 +242,54 @@ test('adaptive 1-3 Hz background sweeps use decimate=3 while moving, decimate=2 
     lastOpticalAtMs: 2500,
     apparentEdgePx: 40,
   }));
-  const crowd = sched.plan({ candidates: fourActive, worldFromAnchor: I, worldFromViewer: I, viewerFromCameraGL: I, K, width: K.width, height: K.height, nowMs: 2500 });
-  assert.equal(crowd.mode, 'wide');
-  assert.equal(crowd.skipReason, 'crowd-wide');
-  assert.equal(crowd.rois, undefined);
+  const clustered = sched.plan({ candidates: fourActive, worldFromAnchor: I, worldFromViewer: I, viewerFromCameraGL: I, K, width: K.width, height: K.height, nowMs: 2500 });
+  assert.equal(clustered.mode, 'multi-focus');
+  assert.equal(clustered.tagIds.length, 4);
+  assert.equal(clustered.rois.length, 1);
+
+  // Widely spread large ROIs exceeding the pixel-area break-even (>58% of frame) fall back cleanly to wide
+  const spread = [
+    [-0.30, -0.25, -0.8], [0.30, -0.25, -0.8],
+    [-0.30, 0.25, -0.8], [0.30, 0.25, -0.8],
+  ].map((pos, idx) => ({
+    tagId: 310 + idx,
+    pos,
+    halfPx: 260,
+    moving: true,
+    lastOpticalAtMs: 2600,
+    apparentEdgePx: 40,
+  }));
+  const areaWide = sched.plan({ candidates: spread, worldFromAnchor: I, worldFromViewer: I, viewerFromCameraGL: I, K, width: K.width, height: K.height, nowMs: 2600 });
+  assert.equal(areaWide.mode, 'wide');
+  assert.equal(areaWide.skipReason, 'crowd-wide');
+  assert.equal(areaWide.rois, undefined);
+});
+
+test('7-tag wobbling plate in central gaze cone gets equal parity in a shared Cluster-ROI with minTagEdgePx', () => {
+  const sched = createFocusScheduler();
+  const offsets = [
+    [-0.08, -0.04], [0, -0.04], [0.08, -0.04],
+    [-0.12, 0.04], [-0.04, 0.04], [0.04, 0.04], [0.12, 0.04],
+  ];
+  const sevenPlate = offsets.map(([x, y], idx) => ({
+    tagId: 300 + idx,
+    pos: [x, y, -0.9],
+    halfPx: 90,
+    moving: idx < 4, // 4 clearly moving, 3 barely wobbling -> all 7 must still be treated equally
+    locked: idx >= 4,
+    stillDurationMs: idx >= 4 ? 100 : 0,
+    lastOpticalAtMs: 1000,
+    apparentEdgePx: idx === 6 ? 18 : 22,
+  }));
+  const p = sched.plan({
+    candidates: sevenPlate,
+    worldFromAnchor: I, worldFromViewer: I, viewerFromCameraGL: I,
+    K, width: K.width, height: K.height, nowMs: 1000,
+  });
+  assert.equal(p.mode, 'multi-focus');
+  assert.equal(p.tagIds.length, 7, 'all 7 in-cone tags must stay in focus without 4-tag starvation');
+  assert.equal(p.rois.length, 1, 'co-located 7-tag plate should merge into a single shared Cluster-ROI');
+  assert.equal(p.minTagEdgePx, 18, 'minimum expected apparentEdgePx must propagate to detector');
 });
 
 test('createFocusScheduler.plan honors per-call maxForegroundTags override (e.g. REC ALL limit = 2)', () => {

@@ -118,16 +118,19 @@ function foundSample(){
   };
 }
 
-test("captureProfile 'max' removes the submit ceiling and allows five foreground tags", () => {
-  const ids=[300, 301, 302, 303];
+test("captureProfile 'max' removes the submit ceiling and both profiles keep all 7 co-located in-cone tags in a Cluster-ROI", () => {
+  const offsets=[
+    [-0.08, -0.04], [0, -0.04], [0.08, -0.04],
+    [-0.12, 0.04], [-0.04, 0.04], [0.04, 0.04], [0.12, 0.04],
+  ];
   const run=(extra)=>{
     const scan=createScanPolicy();
     const base={
       stage:'scan', profile, history:historyAt(1000), nowMs:5_000, xrTimeMs:1000,
       quality, fastScan:true, cameraModel:K, headAngDegPerSec:0, recordAll:true, ...extra,
     };
-    ids.forEach((id, i)=>scan.noteMeasurement({
-      tagId:id, poseL:poseAt(-0.15+i*0.1, 0, -0.8), apparentEdgePx:48, speedMps:0.05, moving:true, visible:true,
+    offsets.forEach(([x, y], i)=>scan.noteMeasurement({
+      tagId:300+i, poseL:poseAt(x, y, -0.9), apparentEdgePx:18, speedMps:0.05, moving:true, visible:true,
     }, 5_000));
     scan.settings(base);
     return scan.settings({...base, nowMs:5_020});
@@ -136,6 +139,8 @@ test("captureProfile 'max' removes the submit ceiling and allows five foreground
   const max=run({captureProfile:'max'});
   assert.equal(max.maxHz, 0);
   assert.notEqual(balanced.maxHz, 0);
-  assert.ok((max.focusTagIds||[]).length >= (balanced.focusTagIds||[]).length);
-  assert.ok((balanced.focusTagIds||[]).length <= 2);
+  assert.equal((balanced.focusTagIds||[]).length, 7);
+  assert.equal((max.focusTagIds||[]).length, 7);
+  assert.equal(max.focusRois.length, 1);
+  assert.equal(max.focusMinTagEdgePx, 18);
 });

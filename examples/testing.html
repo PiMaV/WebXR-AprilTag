@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>WebXR-AprilTag · Tracking Test &amp; A/B Oscilloscope</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background: #0b0f14;
+      color: #e8eef5;
+      font: 15px/1.5 system-ui, -apple-system, sans-serif;
+    }
+    main {
+      width: min(600px, 100%);
+      padding: 24px;
+      border-radius: 16px;
+      background: #121821;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    h1 { margin: 0 0 6px; font-size: 20px; }
+    p { margin: 0 0 14px; color: #aab6c3; }
+    label { display: flex; align-items: center; gap: 10px; margin: 12px 0; font-size: 14px; }
+    select, button {
+      font: inherit;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: #1b2430;
+      color: #f3f7fa;
+      padding: 8px 14px;
+    }
+    button { cursor: pointer; font-weight: 600; }
+    button.primary { background: #22c55e; border-color: #4ade80; color: #052e16; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+    .status {
+      margin-top: 16px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #0b0f14;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: #d6e4f0;
+      font-size: 13px;
+      word-break: break-word;
+    }
+    .summary {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 10px;
+      background: #0b0f14;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      font: 12px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: #cbd5e1;
+      white-space: pre-wrap;
+    }
+    .links { margin-top: 14px; font-size: 13px; color: #94a3b8; display: flex; flex-wrap: wrap; gap: 10px 16px; }
+    .links a { color: #38bdf8; text-decoration: none; }
+    .links a:hover { text-decoration: underline; }
+    #canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: -1; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Tool 0 Tracking Test &amp; A/B Oscilloscope</h1>
+    <p>Measures per-tag Hz, parity (min/max), detectMs p50/p95, ROI count, and live sparklines directly in XR. Press <strong>Trigger / Pinch</strong> in AR to switch live between <strong>NEW (Cluster-ROI)</strong> and <strong>LEGACY (4-ROI / 5-tag cap)</strong>.</p>
+
+    <label>
+      Target L-Angle:
+      <select id="rigSelect">
+        <option value="a4">Printed DIN A4 (350 / 351 / 352)</option>
+        <option value="tablet">Tablet / e-Ink (370 / 371 / 372)</option>
+      </select>
+    </label>
+
+    <label>
+      Initial A/B Mode:
+      <select id="modeSelect">
+        <option value="new">NEW · Cluster-ROI + Gaze-Cone Parity</option>
+        <option value="legacy">LEGACY · 4-ROI Cap + 5-Tag Crowd-Wide</option>
+      </select>
+    </label>
+
+    <div class="row">
+      <button id="enter" class="primary" disabled>Enter AR Test</button>
+      <button id="end" hidden>End AR</button>
+      <button id="recalibrate">Recalibrate</button>
+      <button id="exportJson" disabled>Export A/B JSON</button>
+    </div>
+
+    <p id="status" class="status" role="status">Initializing…</p>
+    <pre id="summary" class="summary" hidden></pre>
+
+    <div class="links">
+      <a href="../">Minimal starter</a>
+      <a href="./target.html">1:1 Screen / Tablet Target</a>
+      <a href="./testing.mjs">Test harness source</a>
+      <a href="./boot-check.html">Library boot check</a>
+    </div>
+  </main>
+
+  <video id="video" playsinline muted hidden></video>
+  <canvas id="canvas"></canvas>
+  <script type="module" src="./testing.mjs"></script>
+</body>
+</html>

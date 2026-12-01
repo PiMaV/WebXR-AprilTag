@@ -287,7 +287,7 @@ export function createScanPolicy(){
         nowMs,
         farMode,
         recentDetectMs:recentFocusDetectMs,
-        maxForegroundTags:captureProfile === 'max' ? MAX_PROFILE_FOREGROUND_TAGS : (recordAll ? 2 : 3),
+        maxForegroundTags:null,
       });
     }
     lastPlan=plan;
@@ -304,6 +304,7 @@ export function createScanPolicy(){
     const decimate=focusRois ? 2 : (plan.isBackgroundSweep ? plan.sweepDecimate : (plan.skipReason === 'crowd-wide' ? 2 : (activeMoving ? 3 : (fast ? quality.scanDecimate : 1))));
     const maxHz=focusRois ? 60 : (plan.isBackgroundSweep ? 60 : (activeMoving ? 30 : (fast ? Math.max(12, quality.scanMaxHz) : 5)));
     const submitHz=uncapped ? 0 : maxHz; // 0 = unlimited submit ceiling (captureProfile 'max')
+    const focusMinTagEdgePx=focusRois && Number.isFinite(plan.minTagEdgePx) ? plan.minTagEdgePx : undefined;
     return {
       decimate,
       maxHz:submitHz,
@@ -312,7 +313,7 @@ export function createScanPolicy(){
       solveUnassigned:Boolean(profile),
       priorRois:prior,
       focusRois,
-      ...(focusRois ? {focusSpeedFirst:plan.speedFirst, focusFallbackDecimate:3} : null),
+      ...(focusRois ? {focusSpeedFirst:plan.speedFirst, focusFallbackDecimate:3, ...(focusMinTagEdgePx !== undefined ? {focusMinTagEdgePx} : null)} : null),
       ...decisionFields(plan),
     };
   }

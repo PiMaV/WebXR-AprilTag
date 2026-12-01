@@ -593,3 +593,53 @@ test('detectFocusRois speedFirst hits single tag accurately, rescues blur via ex
   assert.equal(fb.markers.length,1);
   assert.equal(fb.markers[0].id,350);
 });
+
+test('detectFocusRois merges 7 co-located small tags into a single Cluster-ROI and detects all 7/7 without 4-ROI truncation',async()=>{
+  const vendorDir=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../vendor/apriltag');
+  const src=fs.readFileSync(path.join(vendorDir,'apriltag_wasm.js'),'utf8');
+  const AprilTagWasm=new Function('require','__dirname','__filename',`${src}; return AprilTagWasm;`)(
+    createRequire(import.meta.url),vendorDir,path.join(vendorDir,'apriltag_wasm.js'),
+  );
+  const wasmBinary=fs.readFileSync(path.join(vendorDir,'apriltag_wasm.wasm'));
+  const wasm=await AprilTagWasm({wasmBinary});
+  const detector=createAprilTagDetector(wasm,1);
+
+  const W=1280,H=1080;
+  const gray=new Uint8Array(W*H);
+  for(let y=0;y<H;y++){
+    for(let x=0;x<W;x++){
+      gray[y*W+x]=95+(((x*13+y*7)^(x>>2))&31);
+    }
+  }
+  const tags=[
+    [300,0x248affc29n],[301,0xfb57dcd11n],[350,0x89ded4ea1n],
+    [351,0x256a0ba34n],[352,0xb6948e627n],[370,0xeafb4ae59n],[371,0x7ca7fe2bdn],
+  ];
+  const cell=2; // 16 px edge (small 20mm tag around ~1.0-1.1m)
+  const size=cell*8;
+  const pitch=64;
+  const offsets=[
+    [-1,-0.6],[0,-0.6],[1,-0.6],
+    [-1.5,0.6],[-0.5,0.6],[0.5,0.6],[1.5,0.6],
+  ];
+  const rois=[];
+  for(let i=0;i<tags.length;i++){
+    const cx=Math.round(W*0.5+offsets[i][0]*pitch);
+    const cy=Math.round(H*0.5+offsets[i][1]*pitch);
+    const ox=Math.round(cx-size*0.5);
+    const oy=Math.round(cy-size*0.5);
+    paintTagGray(gray,W,H,tags[i][1],{cell,ox,oy});
+    rois.push([cx-56,cy-56,cx+56,cy+56]);
+  }
+  const requiredIds=tags.map(([id])=>id);
+  const res=detector.detectFocusRois(gray,W,H,rois,{
+    speedFirst:true,
+    minTagEdgePx:size,
+    requiredIds,
+    allowFullFallback:false,
+  });
+  assert.equal(res.focusHit,true,'all 7 tags must be recovered directly inside the Cluster-ROI');
+  assert.equal(res.roiCount,1,'7 co-located boxes should merge into 1 Cluster-ROI');
+  const seen=new Set(res.markers.map(m=>m.id));
+  for(const id of requiredIds)assert.ok(seen.has(id),`expected tag ${id} in 7-tag Cluster-ROI`);
+});

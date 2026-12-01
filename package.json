@@ -1,6 +1,6 @@
 {
   "name": "@pimav/webxr-apriltag",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "description": "AprilTag detection, L-angle registration, and metric tag poses for WebXR on Meta Quest 3.",
   "type": "module",
   "private": true,

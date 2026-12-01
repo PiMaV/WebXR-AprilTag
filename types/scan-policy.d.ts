@@ -47,6 +47,7 @@ export interface ScanPolicyDecision {
   priorRois?: number[][];
   focusRois?: number[][];
   focusSpeedFirst?: boolean;
+  focusMinTagEdgePx?: number;
   focusFallbackDecimate?: number;
   focusMode: string;
   focusIsBackgroundSweep: boolean;

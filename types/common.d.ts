@@ -258,6 +258,7 @@ export interface CameraSettings {
   priorRois?: [number, number, number, number][];
   focusRois?: [number, number, number, number][];
   focusSpeedFirst?: boolean;
+  focusMinTagEdgePx?: number;
   focusFallbackDecimate?: 1 | 1.5 | 2 | 3 | 4;
   experimentalCalibration?: CalibrationProfile | null;
 }

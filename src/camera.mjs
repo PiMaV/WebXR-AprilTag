@@ -181,11 +181,12 @@ export function createReferenceCamera({video,geometry,getSettings,getContext,onO
     const focusTagIds=Array.isArray(settings.focusTagIds)&&settings.focusTagIds.length?settings.focusTagIds:undefined;
     const unassignedTagEdgeMm=(typeof settings.unassignedTagEdgeMm==='number'||(settings.unassignedTagEdgeMm&&typeof settings.unassignedTagEdgeMm==='object'))?settings.unassignedTagEdgeMm:undefined;
     const focusSpeedFirst=typeof settings.focusSpeedFirst==='boolean'?settings.focusSpeedFirst:undefined;
+    const focusMinTagEdgePx=Number.isFinite(settings.focusMinTagEdgePx)&&settings.focusMinTagEdgePx>0?settings.focusMinTagEdgePx:undefined;
     const focusFallbackDecimate=(settings.focusFallbackDecimate===4||settings.focusFallbackDecimate===3||settings.focusFallbackDecimate===2||settings.focusFallbackDecimate===1.5||settings.focusFallbackDecimate===1)?settings.focusFallbackDecimate:undefined;
     sample.priorRoiCount=priorRois?priorRois.length:0;
     sample.focusRoiCount=focusRois?focusRois.length:0;
-    const extraMsg=(priorRois||focusRois||focusTagIds||unassignedTagEdgeMm!==undefined||focusSpeedFirst!==undefined||focusFallbackDecimate!==undefined)
-      ?{...(priorRois?{priorRois}:null),...(focusRois?{focusRois}:null),...(focusTagIds?{focusTagIds}:null),...(unassignedTagEdgeMm!==undefined?{unassignedTagEdgeMm}:null),...(focusSpeedFirst!==undefined?{focusSpeedFirst}:null),...(focusFallbackDecimate!==undefined?{focusFallbackDecimate}:null)}
+    const extraMsg=(priorRois||focusRois||focusTagIds||unassignedTagEdgeMm!==undefined||focusSpeedFirst!==undefined||focusMinTagEdgePx!==undefined||focusFallbackDecimate!==undefined)
+      ?{...(priorRois?{priorRois}:null),...(focusRois?{focusRois}:null),...(focusTagIds?{focusTagIds}:null),...(unassignedTagEdgeMm!==undefined?{unassignedTagEdgeMm}:null),...(focusSpeedFirst!==undefined?{focusSpeedFirst}:null),...(focusMinTagEdgePx!==undefined?{focusMinTagEdgePx}:null),...(focusFallbackDecimate!==undefined?{focusFallbackDecimate}:null)}
       :null;
     const sendMainCanvas=(mode='main-canvas')=>{
       if(canvas.width!==width||canvas.height!==height) {canvas.width=width;canvas.height=height;}

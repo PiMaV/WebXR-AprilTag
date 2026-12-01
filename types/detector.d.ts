@@ -21,6 +21,9 @@ export interface ProjectPriorRoisOptions {
   maxDistM?: number;
   defaultHalfPx?: number;
   maxRois?: number;
+  mergeGapPx?: number;
+  maxMergedArea?: number;
+  maxOverheadRatio?: number | null;
 }
 
 export interface FocusCandidate {
@@ -79,8 +82,10 @@ export interface AprilTagDetector {
       coarseAreaThreshold?: number;
       speedFirst?: boolean;
       speedSmallAreaThreshold?: number;
+      minTagEdgePx?: number | null;
       allowFullFallback?: boolean;
       fallbackOpts?: Record<string, unknown>;
+      requiredIds?: number[];
     },
   ): AprilTagDetectionRun;
 }

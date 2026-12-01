@@ -89,4 +89,4 @@ The minimal example records valid observations in the last second and the gap to
 
 ## `createScanPolicy().settings({captureProfile})`
 
-`captureProfile: 'balanced'` (default) keeps the submit ceiling (`maxHz` 60/30/12/5) and `recordAll` focuses 2 tags. `'max'` returns `maxHz: 0` (unlimited submit) and allows up to `MAX_PROFILE_FOREGROUND_TAGS` (5) foreground tags. Actual rate stays bounded by the camera (about 30 Hz on Quest); see `measuredCameraHz` / `measuredDetectHz`.
+`captureProfile: 'balanced'` (default) keeps the submit ceiling (`maxHz` 60/30/12/5); `'max'` returns `maxHz: 0` (unlimited submit). Both profiles treat all tags inside the central gaze cone equally without a fixed 4/5-tag cap, merge co-located tags into shared Cluster-ROIs, pass `focusMinTagEdgePx` so small tags (`< 24 px`) keep `decimate = 1`, and fall back to `wide` only when total scanned ROI area exceeds `58%` of the frame. Actual rate stays bounded by the camera (about 30 Hz on Quest); see `measuredCameraHz` / `measuredDetectHz`.

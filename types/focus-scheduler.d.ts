@@ -1,6 +1,6 @@
 import type { Matrix4Array, Vec3 } from './common.js';
 
-export const FOCUS_SCHEDULER_DEFAULTS: Readonly<Record<string, number>>;
+export const FOCUS_SCHEDULER_DEFAULTS: Readonly<Record<string, number | null>>;
 export interface FocusSchedulerCandidate {
   tagId: number;
   pos: Vec3;
@@ -27,6 +27,7 @@ export interface FocusSchedulerPlan {
   speedFirst: boolean;
   isBackgroundSweep: boolean;
   sweepDecimate: 1 | 1.5 | 2 | 3 | 4;
+  minTagEdgePx: number | null;
   skipReason: string | null;
 }
 export function projectTagGazeMetrics(
@@ -36,7 +37,7 @@ export function projectTagGazeMetrics(
   width: number,
   height: number,
 ): { inFrustum: boolean; angleDeg: number; distM: number; u: number; v: number; zCV: number };
-export function createFocusScheduler(options?: Record<string, number>): {
+export function createFocusScheduler(options?: Record<string, number | null>): {
   plan(input?: {
     candidates?: FocusSchedulerCandidate[];
     worldFromAnchor?: Matrix4Array | null;
@@ -48,7 +49,7 @@ export function createFocusScheduler(options?: Record<string, number>): {
     nowMs?: number;
     farMode?: boolean;
     recentDetectMs?: number;
-    maxForegroundTags?: number;
+    maxForegroundTags?: number | null;
   }): FocusSchedulerPlan;
   reportObservation(input?: {
     seenIds?: Iterable<number>;

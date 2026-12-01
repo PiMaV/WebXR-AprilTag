@@ -10,6 +10,23 @@ Releases through 1.9.0 were published as Quest3-WebXR-AprilTag. That history sta
 
 ## [Unreleased]
 
+## [2.0.2] - 2026-12-01
+
+### Added
+
+- **XR Tracking Test & A/B Oscilloscope (`examples/testing.html`, `examples/testing.mjs`):** Standalone Tool 0 WebXR hardware verification harness with live `NEW` (Cluster-ROI) vs. `LEGACY` (4-ROI / 5-tag cap) Trigger/Pinch switching, 10 s sparklines (`minHz` / `medHz` and `detectMs`), per-tag Hz bars, fairness parity index (`min/max`), side-by-side A/B delta bar, and JSON export.
+- **Tag-size-aware Focus-ROI decimation:** Propagates `minTagEdgePx` (`focusMinTagEdgePx`) from `createFocusScheduler` → `createScanPolicy` → `createReferenceCamera` → `detector-worker` → `detectFocusRois` so compact Cluster-ROIs containing small tags (`< 24 px`, e.g., `20 mm` at `0.8–1.2 m` or `12 mm` close-up) stay at `decimate = 1, refineEdges = 1`.
+
+### Changed
+
+- **Gaze-cone parity & Cluster-ROI pixel-budget scheduling:** Removed arbitrary `maxForegroundTags = 3/5` and `maxRois = 4` pre-merge truncation for tags inside the central gaze cone. Co-located tags merge into shared Cluster-ROIs (`mergeGapPx: 48`, `maxOverheadRatio: 1.35`), falling back to `wide` only when total ROI pixel area exceeds `58%` of the frame (`maxTotalAreaFrac: 0.58`). Verified on Quest 3: `7` co-located `20 mm` tags improved from `~8 Hz` to `24–25 Hz` at `30 Hz` camera rate.
+
+## [2.0.1] - 2026-11-30
+
+### Added
+
+- Added `captureProfile: 'max'` to `createScanPolicy().settings(...)` (removing the submit rate ceiling via `maxHz: 0`) and live camera/submit/detect rate telemetry (`measuredCameraHz`, `measuredSubmitHz`, `measuredDetectHz`).
+
 ## [2.0.0] - 2026-11-30
 
 ### Added
