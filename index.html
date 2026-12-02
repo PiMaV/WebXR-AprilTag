@@ -68,6 +68,7 @@
       color: #dbeafe;
     }
     .demo-callout strong { color: #f8fafc; display: block; font-size: 14px; margin-bottom: 2px; }
+    .demo-callout-actions { display: flex; flex-wrap: wrap; gap: 8px; }
     .demo-callout a {
       display: inline-block;
       padding: 7px 12px;
@@ -79,6 +80,13 @@
       white-space: nowrap;
     }
     .demo-callout a:hover { background: #38bdf8; }
+    .demo-callout a.secondary {
+      background: rgba(15, 23, 42, 0.65);
+      color: #e0f2fe;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      font-weight: 600;
+    }
+    .demo-callout a.secondary:hover { background: rgba(30, 41, 59, 0.9); border-color: #38bdf8; }
     #canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: -1; }
   </style>
 </head>
@@ -89,7 +97,10 @@
         <strong>Looking for the full interactive Quest 3 AR app?</strong>
         This page is the developer library &amp; minimal testing sandbox.
       </div>
-      <a href="https://q3.mess.engineering/" rel="noopener">Open q3.mess.engineering ↗</a>
+      <div class="demo-callout-actions">
+        <a href="https://q3.mess.engineering/" rel="noopener">Open q3.mess.engineering ↗</a>
+        <a class="secondary" href="https://youtu.be/mRsKx-KSyAc" target="_blank" rel="noopener">Watch video (YouTube) ↗</a>
+      </div>
     </aside>
 
     <h1>Minimal WebXR + AprilTag Starter</h1>
@@ -122,6 +133,7 @@
       <a href="./minimal.mjs">Example source</a>
       <a href="../paper/_site/overview.html">Technical papers</a>
       <a href="https://q3.mess.engineering/">Spatial Toolbox · Live demo</a>
+      <a href="https://youtu.be/mRsKx-KSyAc" target="_blank" rel="noopener">Quest 3 video (YouTube)</a>
       <a href="./boot-check.html">Library boot check</a>
     </div>
   </main>

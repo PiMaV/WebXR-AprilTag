@@ -7,17 +7,25 @@ Zero-dependency JavaScript ES module library for metric 6DoF AprilTag (`tag36h11
 >
 > If you want to try the full interactive AR experience on your Meta Quest 3 (spatial ruler, 3D motion trails, hand coupling, and table perimeter fence), open **`q3.mess.engineering`** directly in the Meta Quest Browser:
 >
-> ### 👉 [Launch Live Spatial Demo on Quest 3 — q3.mess.engineering](https://q3.mess.engineering/)
+> ### 👉 [Launch Live Spatial Demo on Quest 3 — q3.mess.engineering](https://q3.mess.engineering/) · [🎬 Watch it in action (YouTube)](https://youtu.be/mRsKx-KSyAc)
 
 ## Where should I go?
 
 | Audience | What it is | Link |
 |---|---|---|
-| **Quest 3 Users (Live App)** | Full interactive AR Spatial Toolbox (no code or setup) | **[q3.mess.engineering](https://q3.mess.engineering/)** |
+| **Quest 3 Users (Live App)** | Full interactive AR Spatial Toolbox (no code or setup) | **[q3.mess.engineering](https://q3.mess.engineering/)** · [🎬 Video](https://youtu.be/mRsKx-KSyAc) |
 | **Developers (Minimal Starter)** | Minimal WebXR + AprilTag integration (~635 lines: L-anchor + 1 moving tag) | **[Open Minimal Starter](https://pimav.github.io/WebXR-AprilTag/)** · [`examples/minimal.mjs`](examples/minimal.mjs) |
 | **Developers (Testing Sandbox)** | Tool 0 hardware benchmark & live Cluster-ROI A/B oscilloscope in XR | **[Open Testing Sandbox](https://pimav.github.io/WebXR-AprilTag/examples/testing.html)** · [`examples/testing.mjs`](examples/testing.mjs) |
 
 Technical deep dive: **[Technical Papers (EN)](https://pimav.github.io/WebXR-AprilTag/paper/_site/overview.html)** · **[Kurzpaper (DE)](https://pimav.github.io/WebXR-AprilTag/paper/_site/uebersicht.html)**
+
+<p>
+  <a href="https://youtu.be/mRsKx-KSyAc">
+    <img src="https://img.youtube.com/vi/mRsKx-KSyAc/maxresdefault.jpg" alt="Multi-Object 6DoF AprilTag Tracking in WebXR — No Controllers, Just Hands | Quest 3 (YouTube)" width="560">
+  </a>
+  <br>
+  <sub>🎬 <strong><a href="https://youtu.be/mRsKx-KSyAc">Watch on YouTube:</a></strong> Multi-object 6DoF AprilTag tracking with hand interaction on Meta Quest 3 — recorded in <a href="https://github.com/PiMaV/WebXR-Spatial-Toolbox">WebXR-Spatial-Toolbox</a> (<a href="https://q3.mess.engineering/">q3.mess.engineering</a>), powered by <code>@pimav/webxr-apriltag</code>.</sub>
+</p>
 
 ---
 

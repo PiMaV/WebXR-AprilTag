@@ -1,52 +1,42 @@
 # Demo Media Integration Guide
 
-> **Historical / Companion App Note:** Since the `v2.0.0` repository split, the full Quest 3 spatial application (HUD, trails, perimeter) and its showcase media slots belong to **`WebXR-Spatial-Toolbox`** (`https://q3.mess.engineering/`). This file is kept as the media encoding specification from the pre-split `Quest3-WebXR-AprilTag` app; `index.html` and `README.md` in `@pimav/webxr-apriltag` do not contain `#demo-video` or `<!-- MEDIA_SLOT -->`.
-
-Three demo videos are produced separately for the **Quest3-WebXR-AprilTag / WebXR-Spatial-Toolbox** public release. Neither [`README.md`](../README.md) nor [`index.html`](../index.html) links to non-existent video files or placeholder URLs while production is in progress.
+> **Historical / Companion App Note:** Since the `v2.0.0` repository split, the full Quest 3 spatial application (HUD, trails, perimeter) and its showcase media live in **`WebXR-Spatial-Toolbox`** (`https://q3.mess.engineering/`). Do **not** commit raw high-bitrate video captures (such as the `~170 MB` Quest 3 capture) into Git.
 
 ---
 
-## Planned Media Files
+## Published Quest 3 Demo Video (YouTube)
 
-| Asset | Target Path | Target Length | Intended Role |
-|---|---|---|---|
-| **Hook clip** | `media/hook.mp4` | ~10 s | Silent looping hero preview (`muted`, `autoplay`, `loop`, `playsinline`) |
-| **Launch clip** | `media/launch.mp4` | ~50 s | Concise feature & tracking overview (with audio & player controls) |
-| **Full demo** | `media/demo-full.mp4` | ~3 min | Complete Quest 3 walkthrough: calibration, native lock, `SCAN`, `MEASURE` |
+- **Title:** *Multi-Object 6DoF AprilTag Tracking in WebXR — No Controllers, Just Hands | Quest 3*
+- **Canonical URL:** `https://youtu.be/mRsKx-KSyAc` (video ID: `mRsKx-KSyAc`)
+- **Thumbnail (`1280 × 720`):** `https://img.youtube.com/vi/mRsKx-KSyAc/maxresdefault.jpg`
+- **Privacy-enhanced embed URL:** `https://www.youtube-nocookie.com/embed/mRsKx-KSyAc?autoplay=1&rel=0`
+
+### Two-Repository Embedding Policy
+
+1. **`@pimav/webxr-apriltag` (`WebXR-AprilTag`, this library repo):**
+   - [`README.md`](../README.md): Links directly to `https://youtu.be/mRsKx-KSyAc` in the top callout and routing table, and renders a zero-repo-byte clickable YouTube thumbnail card (`https://img.youtube.com/vi/mRsKx-KSyAc/maxresdefault.jpg`) clearly attributed to `WebXR-Spatial-Toolbox` (`q3.mess.engineering`). (GitHub strips `<iframe>` and external `<video>` tags in Markdown.)
+   - [`index.html`](../index.html): Includes lightweight external links (`Watch video (YouTube) ↗`) in `.demo-callout` and `.links` without loading an `<iframe>` or third-party scripts on the Minimal Starter AR launch page.
+   - [`paper/overview.qmd`](../paper/overview.qmd) & [`paper/uebersicht.qmd`](../paper/uebersicht.qmd): Link to the Quest 3 hardware capture alongside `q3.mess.engineering`.
+
+2. **`WebXR-Spatial-Toolbox` (`https://q3.mess.engineering/`):**
+   - **`README.md`:** Displays a large clickable YouTube thumbnail preview linking to `https://youtu.be/mRsKx-KSyAc`.
+   - **`index.html`:** Uses a **Click-to-Load (`youtube-nocookie.com`) facade** on non-AR browsers (`body.no-ar`, Desktop/Mobile) so an inline `<iframe>` loads **only** after the user clicks play — keeping `Enter AR` startup in the Meta Quest Browser free of third-party YouTube JavaScript, decoders, and cookies.
 
 ---
 
-## How to Activate Once MP4 Files Are Delivered
+## Optional Self-Hosted Loop Clips (`< 10 MB`, H.264)
 
-### 1. HTML Landing Page ([`index.html`](../index.html))
+If a short, silent self-hosted hero clip (`~8–10 s`, well under GitHub's file limits) is ever added locally under `media/`:
 
-Place the delivered MP4 files under `media/` and update the `DEMO_MEDIA` configuration inside the inline `<script>` in [`index.html`](../index.html):
-
-```js
-const DEMO_MEDIA = {
-  hook: './media/hook.mp4',
-  launch: './media/launch.mp4',
-  full: './media/demo-full.mp4',
-};
+```bash
+ffmpeg -i input.mov \
+  -c:v libx264 -profile:v high -level 4.1 -pix_fmt yuv420p \
+  -crf 23 -movflags +faststart \
+  -an \
+  media/hook.mp4
 ```
 
-As soon as any entry is non-`null`, the video stage in `#demo-video` automatically switches from the static architectural slate to a native HTML5 `<video playsinline preload="metadata">` player with clip switcher controls (`hook` plays muted/looping; `launch` and `full` show native playback controls).
-
-### 2. Local Static Server
-
-Ensure [`scripts/serve.mjs`](../scripts/serve.mjs) serves `.mp4` with `Content-Type: video/mp4` and HTTP `Range` (`206 Partial Content`) support so seeking works cleanly in Desktop, mobile, and Quest Browser during local previews.
-
-### 3. [`README.md`](../README.md)
-
-Locate the `<!-- MEDIA_SLOT -->` comment under `## Demo` in [`README.md`](../README.md) and either:
-- Upload the MP4 directly into GitHub's Markdown editor (GitHub hosts native `<video>` embeds automatically), or
-- Link the repository asset path / release media URL directly inside the `<!-- MEDIA_SLOT -->` block.
-
----
-
-## Recommended Encoding for Desktop, Mobile & Quest Browser
-
-For broad compatibility across Desktop browsers, iOS/Android Safari/Chrome, and Meta Quest Browser:
+Or with audio (`launch.mp4`):
 
 ```bash
 ffmpeg -i input.mov \
@@ -56,4 +46,4 @@ ffmpeg -i input.mov \
   media/launch.mp4
 ```
 
-For the silent `media/hook.mp4` (~10 s loop), strip the audio track with `-an` so `autoplay muted loop playsinline` engages instantaneously.
+For Desktop browsers, iOS/Android Safari/Chrome, and Meta Quest Browser, `-pix_fmt yuv420p -movflags +faststart` ensures immediate streaming start, and any static dev server serving local `.mp4` assets must support `Content-Type: video/mp4` and HTTP `Range` (`206 Partial Content`) requests.
