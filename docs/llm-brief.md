@@ -16,7 +16,7 @@ Runtime tracking matches WebXR-AprilTag `9dc536f` (v0.1.4), which was accepted o
 ## Do not
 
 - Change scan policy, capture-time alignment, or the pose product while packaging.
-- Publish this package to npm, or add a `CNAME`. `v2.0.0` is the GitHub tag and Release. `q3.mess.engineering` belongs to the toolbox.
+- Publish this package to npm, or add a `CNAME`. `v2.0.3` is the current GitHub tag and Release. `q3.mess.engineering` belongs to the toolbox.
 - Point the Pages site of this repository at the spatial session. This tree has no `examples/quest.html`.
 - Treat `https://lab.ole.icu/` as a public link. It is the desk test origin.
 - Add an npm install line as the public start path while `private` is true.
